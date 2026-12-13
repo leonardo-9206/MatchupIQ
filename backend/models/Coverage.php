@@ -1,55 +1,48 @@
 <?php
 /**
- * Coverage Model
- * Queries offensive player performance splits against Man vs Zone defensive coverage.
- * Adheres to 3NF relational schema and utilizes PDO prepared statements.
+ * Coverage Domain Model (DTO)
+ * Pure entity representing a player's Man vs Zone coverage split (`coverage_splits`).
+ * Contains zero database or PDO dependencies.
  */
-
-require_once __DIR__ . '/../config/Database.php';
 
 class Coverage
 {
-    private PDO $db;
+    public function __construct(
+        public readonly int $splitId,
+        public readonly int $playerId,
+        public readonly string $coverageType,
+        public readonly int $targets,
+        public readonly int $receptions,
+        public readonly float $catchRate
+    ) {}
 
-    public function __construct()
+    /**
+     * Hydrates a Coverage split DTO from a relational database row.
+     */
+    public static function fromArray(array $row): self
     {
-        $this->db = Database::getInstance()->getConnection();
+        return new self(
+            splitId: (int) ($row['split_id'] ?? 0),
+            playerId: (int) ($row['player_id'] ?? 0),
+            coverageType: (string) ($row['coverage_type'] ?? ''),
+            targets: (int) ($row['targets'] ?? 0),
+            receptions: (int) ($row['receptions'] ?? 0),
+            catchRate: round((float) ($row['catch_rate'] ?? 0.0), 2)
+        );
     }
 
     /**
-     * Retrieves Man and Zone coverage splits for a specific player ID.
-     *
-     * @param int $playerId Unique player identifier
-     * @return array List of coverage split records
+     * Serializes the Coverage split DTO to an associative array.
      */
-    public function getSplitsByPlayerId(int $playerId): array
+    public function toArray(): array
     {
-        $sql = "SELECT 
-                    split_id,
-                    player_id,
-                    coverage_type,
-                    targets,
-                    receptions,
-                    CAST(catch_rate AS FLOAT) AS catch_rate
-                FROM coverage_splits
-                WHERE player_id = :player_id
-                ORDER BY FIELD(coverage_type, 'man', 'zone')";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':player_id', $playerId, PDO::PARAM_INT);
-        $stmt->execute();
-
-        $rows = $stmt->fetchAll();
-
-        return array_map(static function (array $row): array {
-            return [
-                'split_id'      => (int) $row['split_id'],
-                'player_id'     => (int) $row['player_id'],
-                'coverage_type' => (string) $row['coverage_type'],
-                'targets'       => (int) $row['targets'],
-                'receptions'    => (int) $row['receptions'],
-                'catch_rate'    => round((float) $row['catch_rate'], 2),
-            ];
-        }, $rows);
+        return [
+            'split_id'      => $this->splitId,
+            'player_id'     => $this->playerId,
+            'coverage_type' => $this->coverageType,
+            'targets'       => $this->targets,
+            'receptions'    => $this->receptions,
+            'catch_rate'    => $this->catchRate,
+        ];
     }
 }

@@ -1,22 +1,40 @@
 <?php
 /**
  * TacticsController
- * Handles request validation and orchestrates NFL tactical analytics endpoints
- * for rushing/receiving zone heatmaps, defensive coverage splits (Man vs Zone), and receiver route trees.
+ * Thin HTTP orchestrator for NFL tactical analytics endpoints:
+ * - Field zone heatmaps (HeatmapRepository + HeatmapEngine)
+ * - Defensive coverage splits Man vs Zone (CoverageRepository + CoverageService)
+ * - Receiver route trees (HeatmapEngine + RouteRepository)
+ * Player lookups are delegated cleanly to PlayerRepositoryInterface.
  */
 
-require_once __DIR__ . '/../models/Heatmap.php';
-require_once __DIR__ . '/../models/Coverage.php';
+require_once __DIR__ . '/../repositories/PlayerRepository.php';
+require_once __DIR__ . '/../repositories/HeatmapRepository.php';
+require_once __DIR__ . '/../repositories/CoverageRepository.php';
 require_once __DIR__ . '/../services/HeatmapEngine.php';
+require_once __DIR__ . '/../services/CoverageService.php';
 require_once __DIR__ . '/../config/Response.php';
 
 class TacticsController
 {
+    private PlayerRepositoryInterface $playerRepository;
+    private HeatmapRepositoryInterface $heatmapRepository;
+    private CoverageRepositoryInterface $coverageRepository;
     private HeatmapEngine $heatmapEngine;
+    private CoverageService $coverageService;
 
-    public function __construct()
-    {
-        $this->heatmapEngine = new HeatmapEngine();
+    public function __construct(
+        ?PlayerRepositoryInterface $playerRepository = null,
+        ?HeatmapRepositoryInterface $heatmapRepository = null,
+        ?CoverageRepositoryInterface $coverageRepository = null,
+        ?HeatmapEngine $heatmapEngine = null,
+        ?CoverageService $coverageService = null
+    ) {
+        $this->playerRepository = $playerRepository ?? new PlayerRepository();
+        $this->heatmapRepository = $heatmapRepository ?? new HeatmapRepository();
+        $this->coverageRepository = $coverageRepository ?? new CoverageRepository();
+        $this->heatmapEngine = $heatmapEngine ?? new HeatmapEngine();
+        $this->coverageService = $coverageService ?? new CoverageService();
     }
 
     /**
@@ -32,14 +50,12 @@ class TacticsController
         }
 
         try {
-            $heatmapModel = new Heatmap();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById($playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $zones = $heatmapModel->getZonesByPlayerId($playerId);
+            $zones = $this->heatmapRepository->getZonesByPlayerId($playerId);
             $breakdown = $this->heatmapEngine->buildHeatmapBreakdown($player, $zones);
 
             if (empty($breakdown['zones'])) {
@@ -80,16 +96,13 @@ class TacticsController
         }
 
         try {
-            $heatmapModel = new Heatmap();
-            $coverageModel = new Coverage();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById($playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $splits = $coverageModel->getSplitsByPlayerId($playerId);
-            $breakdown = $this->heatmapEngine->buildCoverageBreakdown($player, $splits, $opponentZoneRate);
+            $splits = $this->coverageRepository->getSplitsByPlayerId($playerId);
+            $breakdown = $this->coverageService->buildCoverageBreakdown($player, $splits, $opponentZoneRate);
 
             if (empty($breakdown['splits'])) {
                 Response::error('No coverage split data found for the specified player.', 404);
@@ -115,9 +128,7 @@ class TacticsController
         }
 
         try {
-            $heatmapModel = new Heatmap();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById($playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
