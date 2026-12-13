@@ -136,27 +136,7 @@ class AuthController
      */
     public function logout(): void
     {
-        AuthMiddleware::initSession();
-
-        // Unset session variables
-        $_SESSION = [];
-
-        // Clear session cookie from client
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
-
-        // Destroy session data on server
-        session_destroy();
+        $this->clearSession();
 
         Response::success('Logout successful.', null, 200);
     }
@@ -178,7 +158,7 @@ class AuthController
 
         if (!$freshUser) {
             // User was deleted from DB while having active session
-            $this->logout();
+            $this->clearSession();
             Response::error('User account no longer exists.', 401);
         }
 
@@ -191,6 +171,33 @@ class AuthController
                 'created_at' => $freshUser['created_at']
             ]
         ], 200);
+    }
+
+    /**
+     * Clears PHP session state and expires the session cookie with matching attributes.
+     */
+    private function clearSession(): void
+    {
+        AuthMiddleware::initSession();
+
+        // Unset session variables
+        $_SESSION = [];
+
+        // Clear session cookie from client using modern options array
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => $params['path'] ?? '/',
+                'domain'   => $params['domain'] ?? '',
+                'secure'   => (bool) ($params['secure'] ?? false),
+                'httponly' => (bool) ($params['httponly'] ?? true),
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+
+        // Destroy session data on server
+        session_destroy();
     }
 
     /**

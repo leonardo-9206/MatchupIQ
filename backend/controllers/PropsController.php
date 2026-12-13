@@ -66,7 +66,7 @@ class PropsController
             ], 200);
         } catch (Throwable $e) {
             error_log('Props Controller Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve props. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve props.', 500);
         }
     }
 

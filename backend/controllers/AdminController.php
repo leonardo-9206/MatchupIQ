@@ -95,7 +95,7 @@ class AdminController
 
         } catch (Throwable $e) {
             error_log('AdminController Refresh Odds Error: ' . $e->getMessage());
-            Response::error('Internal server error during odds refresh: ' . $e->getMessage(), 500);
+            Response::error('Internal server error during odds refresh.', 500);
         }
     }
 
@@ -122,7 +122,7 @@ class AdminController
 
         } catch (Throwable $e) {
             error_log('AdminController ESPN Sync Error: ' . $e->getMessage());
-            Response::error('Internal server error during ESPN synchronization: ' . $e->getMessage(), 500);
+            Response::error('Internal server error during ESPN synchronization.', 500);
         }
     }
 
@@ -189,7 +189,7 @@ class AdminController
 
         } catch (Throwable $e) {
             error_log('AdminController Database Stats Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve database metrics: ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve database metrics.', 500);
         }
     }
 
