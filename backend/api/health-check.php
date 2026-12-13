@@ -20,19 +20,28 @@ if ($method !== 'GET') {
 
 // Check database connectivity
 $dbStatus = 'disconnected';
+$httpStatus = 200;
+$serviceStatus = 'ok';
 try {
     $db = Database::getInstance()->getConnection();
     if ($db) {
+        $db->query('SELECT 1');
         $dbStatus = 'connected';
+    } else {
+        $httpStatus = 503;
+        $serviceStatus = 'error';
     }
 } catch (Throwable $e) {
-    $dbStatus = 'error: ' . $e->getMessage();
+    error_log('Health Check Database Error: ' . $e->getMessage());
+    $dbStatus = 'disconnected';
+    $httpStatus = 503;
+    $serviceStatus = 'error';
 }
 
 Response::json([
-    'status' => 'ok',
+    'status' => $serviceStatus,
     'service' => 'MatchupIQ API',
     'version' => '1.0.0',
     'database' => $dbStatus,
     'timestamp' => date('c')
-], 200);
+], $httpStatus);

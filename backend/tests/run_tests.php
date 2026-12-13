@@ -1,4 +1,11 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => 'error', 'message' => 'Forbidden. CLI access only.']);
+    exit(1);
+}
+
 /**
  * MatchupIQ — Backend Automated Integration Test Suite
  * Evaluates Sprint 1, Sprint 2, Sprint 3 & Sprint 4 Backend requirements:

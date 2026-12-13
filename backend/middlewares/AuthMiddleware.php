@@ -24,8 +24,8 @@ class AuthMiddleware
                 'path' => '/',
                 'domain' => '',
                 'secure' => $isHttps,
-                'httponly' => true,      // Mitigate XSS attacks by preventing JS cookie access
-                'samesite' => 'Lax'      // Mitigate CSRF attacks
+                'httponly' => true,                    // Mitigate XSS attacks by preventing JS cookie access
+                'samesite' => $isHttps ? 'None' : 'Lax' // Allow cross-site cookies over HTTPS (Vercel <-> Render), Lax locally
             ]);
 
             session_start();

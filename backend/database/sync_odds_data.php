@@ -1,4 +1,11 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => 'error', 'message' => 'Forbidden. CLI access only.']);
+    exit(1);
+}
+
 /**
  * CLI Script: Sync Odds & Update NFL Calendar Games
  * Usage:

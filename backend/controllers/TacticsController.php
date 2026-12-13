@@ -49,7 +49,7 @@ class TacticsController
             Response::success('Player heatmap data retrieved successfully.', $breakdown, 200);
         } catch (Throwable $e) {
             error_log('TacticsController Heatmap Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player heatmap data. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player heatmap data.', 500);
         }
     }
 
@@ -98,7 +98,7 @@ class TacticsController
             Response::success('Player coverage splits retrieved successfully.', $breakdown, 200);
         } catch (Throwable $e) {
             error_log('TacticsController Coverage Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player coverage splits. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player coverage splits.', 500);
         }
     }
 
@@ -130,7 +130,7 @@ class TacticsController
             Response::success('Player route tree data retrieved successfully.', $breakdown, 200);
         } catch (Throwable $e) {
             error_log('TacticsController Routes Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player route tree data. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player route tree data.', 500);
         }
     }
 }
