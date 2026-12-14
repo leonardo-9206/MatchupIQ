@@ -44,8 +44,10 @@ export default function BetTrackerView({
   };
 
   const handleSaveEdit = async (betId) => {
-    await onUpdateNotes(betId, editNoteText);
-    setEditingBetId(null);
+    const res = await onUpdateNotes(betId, editNoteText);
+    if (res?.success !== false) {
+      setEditingBetId(null);
+    }
   };
 
   return (

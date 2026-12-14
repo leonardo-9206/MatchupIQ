@@ -28,15 +28,11 @@ export async function checkSession() {
         return { isAuthenticated: true, user: data.data.user };
       }
     }
-
-    if (res.status === 401 || !res.ok) {
-      localStorage.removeItem('matchupiq_user');
-      return { isAuthenticated: false, user: null };
-    }
   } catch {
-    localStorage.removeItem('matchupiq_user');
+    // Network or server error; clear stale local session below
   }
 
+  localStorage.removeItem('matchupiq_user');
   return { isAuthenticated: false, user: null };
 }
 

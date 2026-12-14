@@ -23,13 +23,11 @@ export async function getProps(sport = null) {
       ? `${backendUrl}/api/props/index.php?sport=${encodeURIComponent(sport)}`
       : `${backendUrl}/api/props/index.php`;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 40000); // 40s resilient timeout for cloud database
+
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 40000); // 40s resilient timeout for cloud database
-
     const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
-
     const data = await res.json().catch(() => null);
 
     if (res.ok && data && (data.success || data.status === 'success') && Array.isArray(data.data?.props)) {
@@ -54,5 +52,7 @@ export async function getProps(sport = null) {
       props: [],
       error: 'No se pudo conectar con el servidor. Verifica tu conexión e intenta nuevamente.',
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

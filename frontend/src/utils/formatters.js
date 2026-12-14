@@ -53,7 +53,7 @@ export function formatBetType(betType) {
 export function formatAmericanOdds(decimalOdds) {
   const dec = Number(decimalOdds);
   if (!Number.isFinite(dec) || dec <= 1.0) {
-    return '-110';
+    return '—';
   }
   if (dec >= 2.0) {
     return `+${Math.round((dec - 1.0) * 100)}`;

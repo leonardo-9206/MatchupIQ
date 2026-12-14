@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, BookmarkPlus, DollarSign, AlertCircle } from 'lucide-react';
 import Button from './common/Button.jsx';
 import { USA_BOOKMAKERS } from '../services/propsService.js';
-import { formatBetType } from '../utils/formatters.js';
+import { formatBetType, formatAmericanOdds } from '../utils/formatters.js';
 
 export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onBetAdded }) {
   const [selectedPropId, setSelectedPropId] = useState('');
@@ -12,12 +12,56 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const activeProp = prop || propsData.find((p) => String(p.prop_id) === String(selectedPropId)) || null;
+
+  // Build deduplicated bookmaker list combining activeProp.bookmakers_odds, best_bookmaker, and USA_BOOKMAKERS
+  const bookmakerOptions = useMemo(() => {
+    const byName = new Map();
+
+    if (Array.isArray(activeProp?.bookmakers_odds)) {
+      for (const bm of activeProp.bookmakers_odds) {
+        if (bm?.name && !byName.has(bm.name)) {
+          byName.set(bm.name, {
+            name: bm.name,
+            decimal: Number.isFinite(Number(bm.decimal)) ? Number(bm.decimal) : null,
+            over: bm.over || null,
+          });
+        }
+      }
+    }
+
+    if (activeProp?.best_bookmaker && !byName.has(activeProp.best_bookmaker)) {
+      byName.set(activeProp.best_bookmaker, {
+        name: activeProp.best_bookmaker,
+        decimal: Number.isFinite(Number(activeProp.odds_over)) ? Number(activeProp.odds_over) : null,
+        over: activeProp.american_odds || null,
+      });
+    }
+
+    for (const bm of USA_BOOKMAKERS) {
+      if (bm?.name && !byName.has(bm.name)) {
+        byName.set(bm.name, {
+          name: bm.name,
+          decimal: null,
+          over: null,
+        });
+      }
+    }
+
+    return [...byName.values()];
+  }, [activeProp]);
+
   // Synchronize selected prop, bookmaker, stake, and notes when modal opens or target prop changes
   useEffect(() => {
     if (isOpen) {
       const initialProp = prop || propsData[0] || null;
       setSelectedPropId(initialProp?.prop_id ? String(initialProp.prop_id) : '');
-      setSelectedBookmaker(initialProp?.best_bookmaker || 'DraftKings');
+      const defaultBookmaker =
+        initialProp?.best_bookmaker ||
+        initialProp?.bookmakers_odds?.[0]?.name ||
+        USA_BOOKMAKERS[0]?.name ||
+        'DraftKings';
+      setSelectedBookmaker(defaultBookmaker);
       setStakeAmount('200');
       setNotes('');
       setError('');
@@ -26,14 +70,25 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
 
   if (!isOpen) return null;
 
-  const activeProp = prop || propsData.find((p) => String(p.prop_id) === String(selectedPropId)) || null;
-  const activeOdds = Number(activeProp?.odds_over || 1.9);
+  const selectedBookmakerEntry = bookmakerOptions.find((b) => b.name === selectedBookmaker) || null;
+  const activeOdds =
+    selectedBookmakerEntry?.decimal && selectedBookmakerEntry.decimal > 1.0
+      ? selectedBookmakerEntry.decimal
+      : Number(activeProp?.odds_over) > 1.0
+        ? Number(activeProp.odds_over)
+        : 1.9;
+  const activeAmericanOdds = selectedBookmakerEntry?.over || formatAmericanOdds(activeOdds);
 
   const handlePropSelectChange = (newPropId) => {
     setSelectedPropId(newPropId);
     const chosen = propsData.find((p) => String(p.prop_id) === String(newPropId));
-    if (chosen?.best_bookmaker) {
-      setSelectedBookmaker(chosen.best_bookmaker);
+    if (chosen) {
+      setSelectedBookmaker(
+        chosen.best_bookmaker ||
+        chosen.bookmakers_odds?.[0]?.name ||
+        USA_BOOKMAKERS[0]?.name ||
+        'DraftKings'
+      );
     }
   };
 
@@ -133,7 +188,7 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
               >
                 {propsData.map((p) => (
                   <option key={p.prop_id} value={p.prop_id}>
-                    {p.player_name} ({p.team_abbreviation}) — Over {p.line_over} {formatBetType(p.bet_type)} ({p.american_odds || `x${p.odds_over}`})
+                    {p.player_name} ({p.team_abbreviation}) — Over {p.line_over} {formatBetType(p.bet_type)} ({p.american_odds || formatAmericanOdds(p.odds_over)})
                   </option>
                 ))}
               </select>
@@ -162,7 +217,7 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
                 Línea OVER: {activeProp.line_over} ({formatBetType(activeProp.bet_type)})
               </span>
               <span className="text-slate-200 font-bold">
-                {activeProp.american_odds || `x${activeProp.odds_over}`} (x{activeProp.odds_over})
+                {activeAmericanOdds} (x{activeOdds})
               </span>
             </div>
           </div>
@@ -202,9 +257,9 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
                 onChange={(e) => setSelectedBookmaker(e.target.value)}
                 className="w-full rounded-xl border border-slate-700 bg-surface-1 py-2 px-3 text-xs sm:text-sm font-mono text-white focus:border-brand-cyan focus:outline-none"
               >
-                {USA_BOOKMAKERS.map((b) => (
-                  <option key={b.id} value={b.name}>
-                    {b.name}
+                {bookmakerOptions.map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {b.name}{b.decimal ? ` (x${b.decimal})` : ''}
                   </option>
                 ))}
               </select>
