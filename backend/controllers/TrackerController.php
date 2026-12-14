@@ -21,14 +21,24 @@ class TrackerController
     }
 
     /**
-     * Lists user bets and summary performance metrics.
+     * Lists user bets and summary performance metrics with optional validated status filter.
      * GET /api/tracker/index.php?status=pending
      */
     public function index(): void
     {
         $currentUser = AuthMiddleware::requireAuth();
         $userId = (int) $currentUser['user_id'];
-        $status = isset($_GET['status']) && is_string($_GET['status']) ? trim($_GET['status']) : null;
+
+        $status = null;
+        if (isset($_GET['status']) && is_string($_GET['status']) && trim($_GET['status']) !== '') {
+            $status = trim($_GET['status']);
+            $validator = Validator::make(['status' => $status], [
+                'status' => 'in:pending,won,lost,void',
+            ]);
+            if ($validator->fails()) {
+                Response::error('Invalid status filter.', 422, $validator->errors());
+            }
+        }
 
         try {
             $result = $this->trackerService->getUserBetsWithMetrics($userId, $status);
@@ -83,7 +93,8 @@ class TrackerController
     }
 
     /**
-     * Updates an existing bet's status or notes (Protected against BOLA).
+     * Partially or fully updates an existing bet's status and/or notes (Protected against BOLA).
+     * Accepts optional `status` and optional `notes` (at least one must be provided).
      * POST or PUT /api/tracker/update.php
      */
     public function update(): void
@@ -94,22 +105,38 @@ class TrackerController
         $raw = file_get_contents('php://input');
         $input = json_decode($raw ?: '', true) ?: [];
 
-        $validator = Validator::make($input, [
-            'bet_id' => 'required|integer|min:1',
-            'status' => 'required|in:pending,won,lost,void',
-        ]);
+        $hasStatus = array_key_exists('status', $input);
+        $hasNotes = array_key_exists('notes', $input);
 
+        $rules = ['bet_id' => 'required|integer|min:1'];
+        if ($hasStatus) {
+            $rules['status'] = 'required|in:pending,won,lost,void';
+        }
+
+        $validator = Validator::make($input, $rules);
         if ($validator->fails()) {
             Response::error('Validation failed for bet update.', 422, $validator->errors());
         }
 
+        if (!$hasStatus && !$hasNotes) {
+            Response::error('At least one of "status" or "notes" must be provided.', 422, [
+                'update' => 'Provide status, notes, or both.',
+            ]);
+        }
+
         $validated = $validator->validated();
         $betId = (int) $validated['bet_id'];
-        $status = (string) $validated['status'];
-        $notes = isset($input['notes']) && is_string($input['notes']) ? trim($input['notes']) : null;
+
+        $updateFields = [];
+        if ($hasStatus) {
+            $updateFields['status'] = (string) $validated['status'];
+        }
+        if ($hasNotes) {
+            $updateFields['notes'] = is_string($input['notes']) ? trim($input['notes']) : null;
+        }
 
         try {
-            $updatedBet = $this->trackerService->updateBet($userId, $betId, $status, $notes);
+            $updatedBet = $this->trackerService->updateBet($userId, $betId, $updateFields);
 
             if (!$updatedBet) {
                 Response::error('Bet not found or access denied (BOLA protection).', 404);
@@ -124,6 +151,7 @@ class TrackerController
 
     /**
      * Deletes a bet record (Protected against BOLA).
+     * Accepts `bet_id` or `id` via JSON body or query string.
      * POST or DELETE /api/tracker/delete.php
      */
     public function delete(): void
@@ -134,10 +162,11 @@ class TrackerController
         $raw = file_get_contents('php://input');
         $input = json_decode($raw ?: '', true) ?: [];
 
-        $betId = filter_var($input['bet_id'] ?? $_GET['bet_id'] ?? null, FILTER_VALIDATE_INT);
+        $rawId = $input['bet_id'] ?? $input['id'] ?? $_GET['bet_id'] ?? $_GET['id'] ?? null;
+        $betId = filter_var($rawId, FILTER_VALIDATE_INT);
 
-        if (!$betId) {
-            Response::error('A valid integer "bet_id" is required.', 400);
+        if (!$betId || $betId <= 0) {
+            Response::error('A valid integer "bet_id" or "id" is required.', 400);
         }
 
         try {

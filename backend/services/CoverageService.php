@@ -3,6 +3,7 @@
  * CoverageService
  * Dedicated business-logic service for NFL Man vs Zone defensive coverage analytics,
  * matchup catch-rate projections, tactical advantage classification, and Value Edge boost (HU-11).
+ * Uses strictly persisted `coverage_splits` rows (zero hardcoded presets or synthetic generation).
  */
 
 require_once __DIR__ . '/EdgeCalculatorService.php';
@@ -24,8 +25,8 @@ class CoverageService
     }
 
     /**
-     * Builds the standardized Man vs Zone coverage breakdown for a receiver, tight end, or pass-catching back,
-     * including matchup projection against opponent scheme rates and tactical Edge boost.
+     * Builds the standardized Man vs Zone coverage breakdown strictly from persisted
+     * `coverage_splits` rows. Returns empty splits when none exist (allowing 404).
      *
      * @param Player|array $player Player profile DTO or associative array
      * @param array<int, Coverage|array> $splits Coverage splits from CoverageRepository
@@ -39,10 +40,6 @@ class CoverageService
             static fn($split) => $split instanceof Coverage ? $split->toArray() : $split,
             $splits
         );
-
-        if (empty($normalizedSplits)) {
-            $normalizedSplits = $this->getSynchronizedCoverageProfile($playerArr);
-        }
 
         if (empty($normalizedSplits)) {
             return [
@@ -168,66 +165,5 @@ class CoverageService
         }
 
         return 'NEUTRAL';
-    }
-
-    /**
-     * Synthesizes a Man vs Zone coverage profile for a valid NFL pass-catcher
-     * when database rows have not yet been seeded.
-     */
-    private function getSynchronizedCoverageProfile(array $player): array
-    {
-        $sportSlug = strtolower((string) ($player['sport_slug'] ?? 'nfl'));
-        $position = strtoupper((string) ($player['position'] ?? ''));
-        if ($sportSlug !== 'nfl' || !in_array($position, ['WR', 'TE', 'RB'], true)) {
-            return [];
-        }
-
-        $playerId = (int) ($player['player_id'] ?? 0);
-        $presets = [
-            2 => [
-                ['split_id' => 1, 'player_id' => 2, 'coverage_type' => 'man',  'targets' => 35, 'receptions' => 26, 'catch_rate' => 74.29],
-                ['split_id' => 2, 'player_id' => 2, 'coverage_type' => 'zone', 'targets' => 58, 'receptions' => 46, 'catch_rate' => 79.31],
-            ],
-            3 => [
-                ['split_id' => 3, 'player_id' => 3, 'coverage_type' => 'man',  'targets' => 14, 'receptions' => 11, 'catch_rate' => 78.57],
-                ['split_id' => 4, 'player_id' => 3, 'coverage_type' => 'zone', 'targets' => 22, 'receptions' => 18, 'catch_rate' => 81.82],
-            ],
-            4 => [
-                ['split_id' => 5, 'player_id' => 4, 'coverage_type' => 'man',  'targets' => 29, 'receptions' => 24, 'catch_rate' => 82.76],
-                ['split_id' => 6, 'player_id' => 4, 'coverage_type' => 'zone', 'targets' => 41, 'receptions' => 30, 'catch_rate' => 73.17],
-            ],
-        ];
-
-        if (isset($presets[$playerId])) {
-            return $presets[$playerId];
-        }
-
-        $avg = (float) ($player['stat_average'] ?? 55.0);
-        $recYards = ($position === 'RB') ? ($avg * 0.35 * 12) : ($avg * 12);
-        $totalTargets = max(8, round($recYards / 8.5));
-
-        $manTargets = max(2, (int) round($totalTargets * 0.36));
-        $zoneTargets = max(2, (int) round($totalTargets * 0.64));
-        $manRec = max(1, (int) round($manTargets * 0.735));
-        $zoneRec = max(1, (int) round($zoneTargets * 0.788));
-
-        return [
-            [
-                'split_id'      => ($playerId * 10) + 1,
-                'player_id'     => $playerId,
-                'coverage_type' => 'man',
-                'targets'       => $manTargets,
-                'receptions'    => $manRec,
-                'catch_rate'    => 73.50,
-            ],
-            [
-                'split_id'      => ($playerId * 10) + 2,
-                'player_id'     => $playerId,
-                'coverage_type' => 'zone',
-                'targets'       => $zoneTargets,
-                'receptions'    => $zoneRec,
-                'catch_rate'    => 78.80,
-            ],
-        ];
     }
 }

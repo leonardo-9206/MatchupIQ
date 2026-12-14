@@ -69,7 +69,8 @@ class PropsController
                 Response::error('Prop not found.', 404);
             }
 
-            $enriched = $this->propEnrichmentService->enrichProp($prop, 0);
+            $peerProps = $this->propRepository->findByPlayerAndBetType($prop->playerId, $prop->betType);
+            $enriched = $this->propEnrichmentService->enrichProp($prop, null, $peerProps);
 
             Response::success('Prop retrieved successfully.', ['prop' => $enriched], 200);
         } catch (Throwable $e) {

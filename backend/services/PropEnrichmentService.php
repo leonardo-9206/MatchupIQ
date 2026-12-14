@@ -1,8 +1,9 @@
 <?php
 /**
  * PropEnrichmentService
- * Handles Value Edge enrichment, dynamic ESPN recent 5-game trends, American odds conversion,
- * comparative bookmaker lines, display labels, and featured placement flags for Props.
+ * Handles Value Edge recalculation from real player_game_logs, real multi-bookmaker grouping
+ * from database records, American odds formatting, recent 5-game trends, and Top-3 featured flagging.
+ * Zero synthetic game logs, zero fabricated bookmaker offsets, zero hardcoded UI translations.
  */
 
 require_once __DIR__ . '/EdgeCalculatorService.php';
@@ -12,15 +13,6 @@ require_once __DIR__ . '/../repositories/GameLogRepository.php';
 
 class PropEnrichmentService
 {
-    private const BET_TYPE_DISPLAYS = [
-        'passing_yards'   => 'Yardas por Pase',
-        'rushing_yards'   => 'Yardas por Acarreo',
-        'receiving_yards' => 'Yardas por Recepción',
-        'shots_on_target' => 'Tiros al Arco',
-        'goals'           => 'Goles',
-        'assists'         => 'Asistencias',
-    ];
-
     private EdgeCalculatorService $edgeCalculator;
     private GameLogRepositoryInterface $gameLogRepository;
 
@@ -33,8 +25,8 @@ class PropEnrichmentService
     }
 
     /**
-     * Batch-enriches a collection of Prop DTOs/arrays, preventing N+1 game log queries
-     * and flagging the top 3 distinct positive-edge players as featured.
+     * Batch-enriches a collection of Prop DTOs/arrays using real DB game logs and real DB bookmaker rows.
+     * Re-sorts enriched props by calculated_edge DESC and flags is_featured = true once for the true Top 3 players.
      *
      * @param array<int, Prop|array> $props
      * @return array<int, array<string, mixed>>
@@ -46,44 +38,63 @@ class PropEnrichmentService
             $props
         );
 
+        // Group real DB bookmaker offers by (player_id, bet_type)
+        $groupedByMarket = [];
+        foreach ($rawProps as $row) {
+            $marketKey = ((int) ($row['player_id'] ?? 0)) . ':' . ((string) ($row['bet_type'] ?? ''));
+            $groupedByMarket[$marketKey][] = $row;
+        }
+
         // Pre-fetch game logs for all distinct players in batch to prevent N+1 latency
         $playerIds = array_column($rawProps, 'player_id');
         $batchLogs = !empty($playerIds) ? $this->gameLogRepository->getRecentLogsBatch($playerIds, 5) : [];
 
         $enrichedProps = [];
+        foreach ($rawProps as $prop) {
+            $marketKey = ((int) ($prop['player_id'] ?? 0)) . ':' . ((string) ($prop['bet_type'] ?? ''));
+            $peerRows = $groupedByMarket[$marketKey] ?? [$prop];
+            $enrichedProps[] = $this->enrichProp($prop, $batchLogs, $peerRows);
+        }
+
+        // Re-sort by dynamically recalculated calculated_edge DESC (tie-break by prop_id ASC)
+        usort($enrichedProps, static function (array $a, array $b): int {
+            $edgeCmp = ((float) ($b['calculated_edge'] ?? 0.0)) <=> ((float) ($a['calculated_edge'] ?? 0.0));
+            if ($edgeCmp !== 0) {
+                return $edgeCmp;
+            }
+            return ((int) ($a['prop_id'] ?? 0)) <=> ((int) ($b['prop_id'] ?? 0));
+        });
+
+        // Mark is_featured = true strictly once for the real Top 3 distinct players with positive Edge
         $featuredPlayerIds = [];
-
-        foreach ($rawProps as $i => $prop) {
-            $enriched = $this->enrichProp($prop, $i, $batchLogs);
-
-            // Feature the top 3 distinct players with positive calculated edge
+        foreach ($enrichedProps as &$enriched) {
+            $pId = (int) ($enriched['player_id'] ?? 0);
             if (
                 count($featuredPlayerIds) < 3 &&
-                !in_array($enriched['player_id'], $featuredPlayerIds, true) &&
-                (float) ($enriched['calculated_edge'] ?? 0) > 0
+                !in_array($pId, $featuredPlayerIds, true) &&
+                (float) ($enriched['calculated_edge'] ?? 0.0) > 0.0
             ) {
                 $enriched['is_featured'] = true;
-                $featuredPlayerIds[] = $enriched['player_id'];
+                $featuredPlayerIds[] = $pId;
             } else {
                 $enriched['is_featured'] = false;
             }
-
-            $enrichedProps[] = $enriched;
         }
+        unset($enriched);
 
         return $enrichedProps;
     }
 
     /**
-     * Enriches a single prop record with Edge analysis, display labels, American odds,
-     * comparative bookmaker odds, recent 5-game trends, and featured placement flag.
+     * Enriches a single prop record with Edge analysis, American odds, real DB bookmaker comparisons,
+     * and real 5-game trends (empty array + null streak when no logs exist).
      *
      * @param Prop|array $prop
-     * @param int $index
      * @param array|null $batchLogs Pre-fetched logs indexed by [player_id][stat_type]
+     * @param array<int, Prop|array>|null $peerProps Real DB rows sharing the same player_id & bet_type
      * @return array<string, mixed>
      */
-    public function enrichProp(Prop|array $prop, int $index = 0, ?array $batchLogs = null): array
+    public function enrichProp(Prop|array $prop, ?array $batchLogs = null, ?array $peerProps = null): array
     {
         $propArr = $prop instanceof Prop ? $prop->toArray() : $prop;
 
@@ -115,30 +126,28 @@ class PropEnrichmentService
         $edgeAnalysis = $this->edgeCalculator->calculateEdge($playerAvg, $line, $odds, $opposingRank);
         $propArr['edge_analysis'] = $edgeAnalysis;
 
-        $propArr['bet_type_display'] = self::BET_TYPE_DISPLAYS[$betType] ?? ucwords(str_replace('_', ' ', $betType));
         $propArr['american_odds'] = $this->formatAmericanOdds($odds);
-
-        // Synchronize dynamic edge calculation
-        $edgeVal = (float) ($edgeAnalysis['calculated_edge'] ?? $propArr['calculated_edge'] ?? 0.0);
-        $propArr['calculated_edge'] = $edgeVal;
-
-        // Feature top 3 props or any prop with Edge >= 8.7%
-        $propArr['is_featured'] = ($index < 3 || $edgeVal >= 8.7);
+        $propArr['calculated_edge'] = (float) ($edgeAnalysis['calculated_edge'] ?? $propArr['calculated_edge'] ?? 0.0);
         $propArr['opponent_rank'] = $propArr['opponent_rank'] ?? $opposingRank;
 
-        // Enrich with comparative US Bookmakers Odds
-        $bookmakersOdds = $this->buildBookmakersOdds($propArr);
+        // Build real comparative bookmaker list exclusively from persisted DB rows
+        $normalizedPeers = $peerProps !== null
+            ? array_map(static fn($p) => $p instanceof Prop ? $p->toArray() : $p, $peerProps)
+            : [$propArr];
+
+        $bookmakersOdds = $this->buildRealBookmakersOdds($normalizedPeers);
         $propArr['bookmakers_odds'] = $bookmakersOdds;
+
+        $bestBookmaker = $propArr['bookmaker_name'] ?? null;
         foreach ($bookmakersOdds as $bm) {
             if ($bm['is_best']) {
-                $propArr['best_bookmaker'] = $bm['name'];
-                $propArr['american_odds'] = $bm['over'];
+                $bestBookmaker = $bm['name'];
                 break;
             }
         }
-        $propArr['best_bookmaker'] = $propArr['best_bookmaker'] ?? 'DraftKings';
+        $propArr['best_bookmaker'] = $bestBookmaker;
 
-        // Enrich with recent 5 games trend and streak hits (for StatsDrawer.jsx)
+        // Build recent 5 games trend strictly from real DB logs
         $recentTrends = $this->buildRecentGamesTrend($propArr, $dbLogs);
         $propArr['recent_games'] = $recentTrends['recent_games'];
         $propArr['streak_hits'] = $recentTrends['streak_hits'];
@@ -171,131 +180,106 @@ class PropEnrichmentService
     }
 
     /**
-     * Constructs the 5-game recent trend and hit rate ('X/5').
-     * Uses provided $dbLogs or queries GameLogRepository, falling back deterministically if unseeded.
+     * Constructs the 5-game recent trend and hit rate strictly from real `player_game_logs`.
+     * Returns empty array and null streak_hits when no database logs exist (zero synthetic fallback).
      *
      * @param array $prop
      * @param array<int, GameLog|array>|null $dbLogs
-     * @return array{recent_games: array<int, array<string, mixed>>, streak_hits: string}
+     * @return array{recent_games: array<int, array<string, mixed>>, streak_hits: ?string}
      */
     private function buildRecentGamesTrend(array $prop, ?array $dbLogs = null): array
     {
         $playerId = (int) ($prop['player_id'] ?? 0);
-        $betType = (string) ($prop['bet_type'] ?? 'passing_yards');
+        $betType = (string) ($prop['bet_type'] ?? '');
         $line = (float) ($prop['line_over'] ?? 0.0);
-        $avg = (float) ($prop['stat_average'] ?? 0.0);
 
-        if ($dbLogs === null) {
+        if ($dbLogs === null && $playerId > 0 && $betType !== '') {
             $dbLogs = $this->gameLogRepository->getRecentLogsByPlayerAndStat($playerId, $betType, 5);
+        }
+
+        if (empty($dbLogs)) {
+            return [
+                'recent_games' => [],
+                'streak_hits'  => null,
+            ];
         }
 
         $recentGames = [];
         $hits = 0;
 
-        if (!empty($dbLogs)) {
-            foreach ($dbLogs as $log) {
-                $val = $log instanceof GameLog ? $log->statValue : (float) $log['stat_value'];
-                $isHome = $log instanceof GameLog ? $log->isHome : !empty($log['is_home']);
-                $oppAbbr = $log instanceof GameLog ? $log->opponentAbbr : ($log['opponent_abbr'] ?? 'OPP');
-                $prefix = $isHome ? 'vs ' : '@ ';
-                $opponent = $prefix . ($oppAbbr !== '' ? $oppAbbr : 'OPP');
-                $hit = $val >= $line;
-                if ($hit) {
-                    $hits++;
-                }
-
-                $recentGames[] = [
-                    'game'  => $opponent,
-                    'value' => round($val, 1),
-                    'hit'   => $hit,
-                ];
+        foreach ($dbLogs as $log) {
+            $val = $log instanceof GameLog ? $log->statValue : (float) $log['stat_value'];
+            $isHome = $log instanceof GameLog ? $log->isHome : !empty($log['is_home']);
+            $oppAbbr = $log instanceof GameLog ? $log->opponentAbbr : ($log['opponent_abbr'] ?? 'OPP');
+            $prefix = $isHome ? 'vs ' : '@ ';
+            $opponent = $prefix . ($oppAbbr !== '' ? $oppAbbr : 'OPP');
+            $hit = $val >= $line;
+            if ($hit) {
+                $hits++;
             }
-        } else {
-            $teamPool = ['GB', 'CHI', 'MIN', 'DET', 'LAR', 'SF', 'DAL', 'PHI', 'KC', 'BUF', 'BAL', 'MIA', 'NYJ', 'CIN', 'PIT', 'SEA', 'TB', 'ATL', 'HOU', 'IND'];
-            $playerTeam = $prop['team_abbreviation'] ?? 'NFL';
-            $filteredPool = array_values(array_filter($teamPool, fn($t) => $t !== $playerTeam));
-            $poolCount = max(1, count($filteredPool));
-            $simulatedOpponents = [];
-            for ($i = 0; $i < 5; $i++) {
-                $oppIdx = ($playerId * 3 + $i * 2 + 1) % $poolCount;
-                $prefix = ($i % 2 === 0) ? 'vs ' : '@ ';
-                $simulatedOpponents[] = $prefix . $filteredPool[$oppIdx];
-            }
-            $multipliers = [1.06, 0.94, 1.12, 0.98, 1.04];
 
-            foreach ($simulatedOpponents as $i => $opp) {
-                $factor = $multipliers[$i] ?? 1.0;
-                $val = round($avg * $factor, 1);
-                $hit = $val >= $line;
-                if ($hit) {
-                    $hits++;
-                }
-
-                $recentGames[] = [
-                    'game'  => $opp,
-                    'value' => $val,
-                    'hit'   => $hit,
-                ];
-            }
+            $recentGames[] = [
+                'game'  => $opponent,
+                'value' => round($val, 1),
+                'hit'   => $hit,
+            ];
         }
 
         $totalGames = count($recentGames);
-        $streakHits = "{$hits}/{$totalGames}";
 
         return [
             'recent_games' => $recentGames,
-            'streak_hits'  => $streakHits,
+            'streak_hits'  => "{$hits}/{$totalGames}",
         ];
     }
 
     /**
-     * Builds comparative multi-bookmaker odds (DraftKings, FanDuel, BetMGM, Caesars)
-     * and flags the optimal market entry point (is_best = true).
+     * Groups real database bookmaker rows for the same player & bet_type without fabricating houses or offsets.
+     *
+     * @param array<int, array<string, mixed>> $peerRows
+     * @return array<int, array<string, mixed>>
      */
-    private function buildBookmakersOdds(array $prop): array
+    private function buildRealBookmakersOdds(array $peerRows): array
     {
-        $baseLine = (float) ($prop['line_over'] ?? 50.0);
-        $baseDec = (float) ($prop['odds_over'] ?? 1.91);
-        $propId = (int) ($prop['prop_id'] ?? 1);
+        $byBookmaker = [];
 
-        $houses = [
-            ['name' => 'DraftKings', 'lineOffset' => 0.0, 'decOffset' => -0.03],
-            ['name' => 'FanDuel',    'lineOffset' => 0.0, 'decOffset' => 0.00],
-            ['name' => 'BetMGM',     'lineOffset' => 0.5, 'decOffset' => 0.04],
-            ['name' => 'Caesars',    'lineOffset' => 0.0, 'decOffset' => 0.08],
-        ];
+        foreach ($peerRows as $row) {
+            $bmName = trim((string) ($row['bookmaker_name'] ?? ''));
+            if ($bmName === '') {
+                continue;
+            }
 
-        $bestIndex = $propId % 4;
-        $results = [];
-        $maxDec = -1.0;
+            $decOver = round((float) ($row['odds_over'] ?? 0.0), 2);
+            $decUnder = round((float) ($row['odds_under'] ?? 0.0), 2);
+            $line = round((float) ($row['line_over'] ?? 0.0), 2);
 
-        foreach ($houses as $idx => $h) {
-            $dec = round($baseDec + $h['decOffset'] + ($idx === $bestIndex ? 0.05 : 0.0), 2);
-            $line = $baseLine + ($idx === 2 ? $h['lineOffset'] : 0.0);
-
-            $american = $dec >= 2.0
-                ? '+' . round(($dec - 1.0) * 100)
-                : '-' . round(100 / max(0.01, $dec - 1.0));
-
-            $results[] = [
-                'name'    => $h['name'],
-                'line'    => $line,
-                'decimal' => $dec,
-                'over'    => $american,
-                'is_best' => false,
-            ];
-
-            if ($dec > $maxDec) {
-                $maxDec = $dec;
+            // Deduplicate by bookmaker name, keeping the best available decimal odds
+            if (!isset($byBookmaker[$bmName]) || $decOver > $byBookmaker[$bmName]['decimal']) {
+                $byBookmaker[$bmName] = [
+                    'bookmaker_id' => (int) ($row['bookmaker_id'] ?? 0),
+                    'name'         => $bmName,
+                    'line'         => $line,
+                    'decimal'      => $decOver,
+                    'over'         => $this->formatAmericanOdds($decOver),
+                    'under'        => $this->formatAmericanOdds($decUnder),
+                    'is_best'      => false,
+                ];
             }
         }
 
+        $results = array_values($byBookmaker);
+        if (empty($results)) {
+            return [];
+        }
+
+        $maxDec = max(array_column($results, 'decimal'));
         foreach ($results as &$res) {
             if ($res['decimal'] === $maxDec) {
                 $res['is_best'] = true;
                 break;
             }
         }
+        unset($res);
 
         return $results;
     }

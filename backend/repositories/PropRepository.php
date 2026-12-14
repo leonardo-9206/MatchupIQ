@@ -107,6 +107,22 @@ class PropRepository implements PropRepositoryInterface
         return $row ? Prop::fromArray($row) : null;
     }
 
+    /**
+     * @return Prop[]
+     */
+    public function findByPlayerAndBetType(int $playerId, string $betType): array
+    {
+        $sql = self::BASE_SELECT . " WHERE p.player_id = :player_id AND p.bet_type = :bet_type ORDER BY p.odds_over DESC";
+
+        $stmt = $this->getDb()->prepare($sql);
+        $stmt->bindValue(':player_id', $playerId, PDO::PARAM_INT);
+        $stmt->bindValue(':bet_type', $betType, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return array_map([Prop::class, 'fromArray'], $rows);
+    }
+
     public function updateCalculatedEdge(int $propId, float $calculatedEdge): bool
     {
         $sql = "UPDATE props SET calculated_edge = :calculated_edge WHERE prop_id = :prop_id";

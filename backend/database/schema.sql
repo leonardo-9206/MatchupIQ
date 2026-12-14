@@ -14,6 +14,7 @@ USE `matchupiq_db`;
 -- Drop tables in reverse dependency order to ensure clean execution
 DROP TABLE IF EXISTS `player_game_logs`;
 DROP TABLE IF EXISTS `odds_cache`;
+DROP TABLE IF EXISTS `player_routes`;
 DROP TABLE IF EXISTS `coverage_splits`;
 DROP TABLE IF EXISTS `player_heatmaps`;
 DROP TABLE IF EXISTS `bet_tracker`;
@@ -186,6 +187,21 @@ CREATE TABLE `coverage_splits` (
     `catch_rate` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
     INDEX `idx_coverage_player_type` (`player_id`, `coverage_type`),
     CONSTRAINT `fk_coverage_player` FOREIGN KEY (`player_id`)
+        REFERENCES `players` (`player_id`)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `player_routes` (
+    `route_id` INT AUTO_INCREMENT PRIMARY KEY,
+    `player_id` INT NOT NULL,
+    `route_type` VARCHAR(30) NOT NULL,
+    `targets` INT NOT NULL DEFAULT 0,
+    `receptions` INT NOT NULL DEFAULT 0,
+    `yards_gained` INT NOT NULL DEFAULT 0,
+    `catch_rate` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+    INDEX `idx_routes_player_type` (`player_id`, `route_type`),
+    CONSTRAINT `fk_routes_player` FOREIGN KEY (`player_id`)
         REFERENCES `players` (`player_id`)
         ON UPDATE CASCADE
         ON DELETE CASCADE

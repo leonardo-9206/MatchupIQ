@@ -130,17 +130,30 @@ class BetTrackerService
     }
 
     /**
-     * Updates a bet owned by the authenticated user (BOLA enforced).
-     * Returns updated bet array, or null if not found / not owned by user.
+     * Partially or fully updates a bet owned by the authenticated user (BOLA enforced).
+     * Preserves existing notes when only status is updated, and preserves status when only notes are updated.
+     *
+     * @param array<string, mixed> $fields Allowed keys: 'status', 'notes'
      */
-    public function updateBet(int $userId, int $betId, string $status, ?string $notes = null): ?array
+    public function updateBet(int $userId, int $betId, array $fields): ?array
     {
         $existing = $this->trackerRepository->findByIdAndUser($betId, $userId);
         if (!$existing) {
             return null;
         }
 
-        $this->trackerRepository->update($betId, $userId, $status, $notes);
+        $updatePayload = [];
+        if (array_key_exists('status', $fields)) {
+            $updatePayload['status'] = (string) $fields['status'];
+        }
+        if (array_key_exists('notes', $fields)) {
+            $updatePayload['notes'] = $fields['notes'];
+        }
+
+        if (!empty($updatePayload)) {
+            $this->trackerRepository->update($betId, $userId, $updatePayload);
+        }
+
         $updated = $this->trackerRepository->findByIdAndUser($betId, $userId);
         return $updated ? $updated->toArray() : null;
     }
