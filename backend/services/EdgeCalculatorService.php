@@ -121,11 +121,14 @@ class EdgeCalculatorService
 
     /**
      * Converts market odds to percentage implied probability (0% - 100%).
+     * Supports American negative odds (<= -100), Decimal odds (1.01..30.0), and American positive odds (>= +100).
      */
     public function calculateImpliedProbability(float $odds): float
     {
-        if ($odds <= 0.0) {
-            return 50.0;
+        // American negative odds (e.g. -110, -115, -250)
+        if ($odds <= -100.0) {
+            $absOdds = abs($odds);
+            return ($absOdds / ($absOdds + 100.0)) * 100.0;
         }
 
         // Decimal odds (e.g. 1.91, 2.50)
@@ -133,14 +136,13 @@ class EdgeCalculatorService
             return (1.0 / $odds) * 100.0;
         }
 
-        // American positive odds (e.g. +150)
-        if ($odds > 30.0) {
+        // American positive odds (e.g. +100, +150)
+        if ($odds >= 100.0) {
             return (100.0 / ($odds + 100.0)) * 100.0;
         }
 
-        // American negative odds (e.g. -115)
-        $absOdds = abs($odds);
-        return ($absOdds / ($absOdds + 100.0)) * 100.0;
+        // Reject invalid odds (0 or values between -99.99 and 1.00 or 30.01..99.99)
+        return 50.0;
     }
 
     /**

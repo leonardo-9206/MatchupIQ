@@ -1,17 +1,18 @@
 <?php
 /**
  * RouteRepositoryInterface
- * Contract for retrieving NFL NextGenStats route tree profiles by player.
+ * Contract for persisted NFL receiver route tree queries (`player_routes`).
  */
+
+require_once __DIR__ . '/../models/Route.php';
 
 interface RouteRepositoryInterface
 {
     /**
-     * Retrieves raw route tree records for a player.
+     * Retrieves persisted route tree records for a specific player.
      *
      * @param int $playerId
-     * @param array|null $player Optional player metadata used for NFL skill-position synthesis
-     * @return array<int, array<string, mixed>>
+     * @return Route[]
      */
-    public function getRoutesByPlayerId(int $playerId, ?array $player = null): array;
+    public function getRoutesByPlayerId(int $playerId): array;
 }

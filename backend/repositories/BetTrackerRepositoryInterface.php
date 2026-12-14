@@ -17,7 +17,12 @@ interface BetTrackerRepositoryInterface
 
     public function create(int $userId, int $propId, float $takenOdds, float $stakeAmount, ?string $notes = null): int;
 
-    public function update(int $betId, int $userId, string $status, ?string $notes = null): bool;
+    /**
+     * Updates one or more allowed fields ('status', 'notes') on a bet owned by $userId.
+     *
+     * @param array<string, mixed> $fields
+     */
+    public function update(int $betId, int $userId, array $fields): bool;
 
     public function delete(int $betId, int $userId): bool;
 }

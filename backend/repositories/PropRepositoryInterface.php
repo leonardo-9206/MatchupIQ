@@ -15,5 +15,10 @@ interface PropRepositoryInterface
 
     public function findById(int $propId): ?Prop;
 
+    /**
+     * @return Prop[]
+     */
+    public function findByPlayerAndBetType(int $playerId, string $betType): array;
+
     public function updateCalculatedEdge(int $propId, float $calculatedEdge): bool;
 }

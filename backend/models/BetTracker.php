@@ -1,7 +1,7 @@
 <?php
 /**
  * BetTracker Domain Model (DTO)
- * Pure entity representing a tracked user bet pick and its joined prop context.
+ * Pure entity representing a tracked user bet pick and its joined prop/game context.
  * Contains zero database or PDO dependencies.
  */
 
@@ -25,6 +25,7 @@ class BetTracker
         public readonly ?string $playerPosition = null,
         public readonly ?string $teamName = null,
         public readonly ?string $teamAbbreviation = null,
+        public readonly ?string $opponentAbbreviation = null,
         public readonly ?string $bookmakerName = null,
         public readonly ?string $gameDate = null
     ) {}
@@ -52,6 +53,7 @@ class BetTracker
             playerPosition: isset($row['player_position']) ? (string) $row['player_position'] : null,
             teamName: isset($row['team_name']) ? (string) $row['team_name'] : null,
             teamAbbreviation: isset($row['team_abbreviation']) ? (string) $row['team_abbreviation'] : null,
+            opponentAbbreviation: isset($row['opponent_abbreviation']) ? (string) $row['opponent_abbreviation'] : null,
             bookmakerName: isset($row['bookmaker_name']) ? (string) $row['bookmaker_name'] : null,
             gameDate: isset($row['game_date']) ? (string) $row['game_date'] : null
         );
@@ -63,19 +65,22 @@ class BetTracker
     public function toArray(): array
     {
         $data = [
-            'bet_id'         => $this->betId,
-            'user_id'        => $this->userId,
-            'prop_id'        => $this->propId,
-            'taken_odds'     => $this->takenOdds,
-            'stake_amount'   => $this->stakeAmount,
-            'status'         => $this->status,
-            'notes'          => $this->notes,
-            'created_at'     => $this->createdAt,
-            'bet_type'       => $this->betType,
-            'line_over'      => $this->lineOver,
-            'player_name'    => $this->playerName,
-            'team_name'      => $this->teamName,
-            'bookmaker_name' => $this->bookmakerName,
+            'bet_id'                => $this->betId,
+            'user_id'               => $this->userId,
+            'prop_id'               => $this->propId,
+            'taken_odds'            => $this->takenOdds,
+            'stake_amount'          => $this->stakeAmount,
+            'status'                => $this->status,
+            'notes'                 => $this->notes,
+            'created_at'            => $this->createdAt,
+            'bet_type'              => $this->betType,
+            'line_over'             => $this->lineOver,
+            'player_name'           => $this->playerName,
+            'player_position'       => $this->playerPosition,
+            'team_name'             => $this->teamName,
+            'team_abbreviation'     => $this->teamAbbreviation,
+            'opponent_abbreviation' => $this->opponentAbbreviation,
+            'bookmaker_name'        => $this->bookmakerName,
         ];
 
         if ($this->oddsOver !== null) {
@@ -86,12 +91,6 @@ class BetTracker
         }
         if ($this->playerId !== null) {
             $data['player_id'] = $this->playerId;
-        }
-        if ($this->playerPosition !== null) {
-            $data['player_position'] = $this->playerPosition;
-        }
-        if ($this->teamAbbreviation !== null) {
-            $data['team_abbreviation'] = $this->teamAbbreviation;
         }
         if ($this->gameDate !== null) {
             $data['game_date'] = $this->gameDate;
