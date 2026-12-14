@@ -45,7 +45,7 @@ describe('CoverageSplits', () => {
 
     const man = await screen.findByTestId('coverage-man');
     expect(within(man).getByText('Best matchup')).toBeInTheDocument();
-    expect(screen.getByText('Live data · /api/tactics')).toBeInTheDocument();
+    expect(screen.getByText('Datos en vivo')).toBeInTheDocument();
   });
 
   it('displays HU-11 matchup projection metrics when provided in backend summary', async () => {

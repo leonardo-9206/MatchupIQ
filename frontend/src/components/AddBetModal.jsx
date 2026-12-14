@@ -1,43 +1,82 @@
-import React, { useState } from 'react';
-import { X, BookmarkPlus, DollarSign, Edit3 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, BookmarkPlus, DollarSign, AlertCircle } from 'lucide-react';
 import Button from './common/Button.jsx';
 import { USA_BOOKMAKERS } from '../services/propsService.js';
+import { formatBetType } from '../utils/formatters.js';
 
-export default function AddBetModal({ isOpen, onClose, prop, onBetAdded }) {
+export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onBetAdded }) {
+  const [selectedPropId, setSelectedPropId] = useState('');
   const [stakeAmount, setStakeAmount] = useState('200');
-  const [selectedBookmaker, setSelectedBookmaker] = useState(prop?.best_bookmaker || 'DraftKings');
+  const [selectedBookmaker, setSelectedBookmaker] = useState('DraftKings');
   const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Synchronize selected prop, bookmaker, stake, and notes when modal opens or target prop changes
+  useEffect(() => {
+    if (isOpen) {
+      const initialProp = prop || propsData[0] || null;
+      setSelectedPropId(initialProp?.prop_id ? String(initialProp.prop_id) : '');
+      setSelectedBookmaker(initialProp?.best_bookmaker || 'DraftKings');
+      setStakeAmount('200');
+      setNotes('');
+      setError('');
+    }
+  }, [isOpen, prop, propsData]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+  const activeProp = prop || propsData.find((p) => String(p.prop_id) === String(selectedPropId)) || null;
+  const activeOdds = Number(activeProp?.odds_over || 1.9);
 
-    const betData = {
-      prop_id: prop?.prop_id || null,
-      player_name: prop?.player_name || 'Pick Manual',
-      player_position: prop?.player_position || 'PROP',
-      team_abbreviation: prop?.team_abbreviation || 'NFL',
-      opponent_abbreviation: prop?.opponent_abbreviation || 'OPP',
-      bet_type_display: prop?.bet_type_display || 'Player Prop',
-      line_over: prop?.line_over || 0,
-      taken_odds: prop?.odds_over || 1.9,
-      american_odds: prop?.american_odds || '-110',
-      stake_amount: parseFloat(stakeAmount) || 100,
-      status: 'pending',
-      bookmaker_name: selectedBookmaker,
-      notes: notes.trim(),
-    };
-
-    await onBetAdded(betData);
-    setLoading(false);
-    onClose();
+  const handlePropSelectChange = (newPropId) => {
+    setSelectedPropId(newPropId);
+    const chosen = propsData.find((p) => String(p.prop_id) === String(newPropId));
+    if (chosen?.best_bookmaker) {
+      setSelectedBookmaker(chosen.best_bookmaker);
+    }
   };
 
-  const potentialPayout = ((parseFloat(stakeAmount) || 0) * (prop?.odds_over || 1.9)).toFixed(2);
-  const potentialProfit = (potentialPayout - (parseFloat(stakeAmount) || 0)).toFixed(2);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!activeProp?.prop_id) {
+      setError('Debes seleccionar una proposición válida para registrar tu apuesta.');
+      return;
+    }
+
+    const parsedStake = parseFloat(stakeAmount);
+    if (!Number.isFinite(parsedStake) || parsedStake < 1) {
+      setError('El monto apostado debe ser mayor o igual a 1.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const betData = {
+        prop_id: Number(activeProp.prop_id),
+        taken_odds: activeOdds,
+        stake_amount: parsedStake,
+        bookmaker_name: selectedBookmaker,
+        notes: notes.trim(),
+      };
+
+      const res = await onBetAdded(betData);
+      if (res && res.success === false) {
+        setError(res.message || 'No se pudo guardar la apuesta en el servidor.');
+        return;
+      }
+
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const parsedStakeForCalc = parseFloat(stakeAmount) || 0;
+  const potentialPayout = (parsedStakeForCalc * activeOdds).toFixed(2);
+  const potentialProfit = (Number(potentialPayout) - parsedStakeForCalc).toFixed(2);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -45,10 +84,12 @@ export default function AddBetModal({ isOpen, onClose, prop, onBetAdded }) {
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative w-full max-w-lg rounded-2xl border border-slate-800 bg-[#070B16] p-6 shadow-2xl z-10 text-slate-100">
-        
+
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Cerrar modal de apuesta"
           className="absolute top-4 right-4 rounded-lg p-1 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
         >
           <X className="h-5 w-5" />
@@ -69,26 +110,67 @@ export default function AddBetModal({ isOpen, onClose, prop, onBetAdded }) {
           </div>
         </div>
 
-        {/* Prop summary card if provided */}
-        {prop && (
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Prop selector when opened manually from Bet Tracker without a preselected prop */}
+        {!prop && (
+          <div className="mb-4">
+            <label htmlFor="bet-prop-select" className="block text-xs font-mono uppercase text-slate-400 mb-1">
+              Seleccionar Proposición
+            </label>
+            {propsData.length > 0 ? (
+              <select
+                id="bet-prop-select"
+                required
+                value={selectedPropId}
+                onChange={(e) => handlePropSelectChange(e.target.value)}
+                className="w-full rounded-xl border border-slate-700 bg-surface-1 py-2.5 px-3 text-xs font-mono text-white focus:border-brand-cyan focus:outline-none"
+              >
+                {propsData.map((p) => (
+                  <option key={p.prop_id} value={p.prop_id}>
+                    {p.player_name} ({p.team_abbreviation}) — Over {p.line_over} {formatBetType(p.bet_type)} ({p.american_odds || `x${p.odds_over}`})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+                No hay proposiciones cargadas desde el servidor para seleccionar.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Prop summary card */}
+        {activeProp && (
           <div className="mb-5 rounded-xl border border-slate-800 bg-[#0D1527] p-4">
             <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span>{prop.player_position} • {prop.team_name}</span>
-              <span className="font-mono text-edge-positive font-bold">+{prop.calculated_edge}% EDGE</span>
+              <span>{activeProp.player_position} • {activeProp.team_name}</span>
+              <span className={`font-mono font-bold ${activeProp.calculated_edge >= 0 ? 'text-edge-positive' : 'text-rose-400'}`}>
+                {activeProp.calculated_edge > 0 ? `+${activeProp.calculated_edge}%` : `${activeProp.calculated_edge}%`} EDGE
+              </span>
             </div>
             <div className="font-display text-base font-bold text-white">
-              {prop.player_name}
+              {activeProp.player_name}
             </div>
             <div className="mt-2 flex items-center justify-between text-xs font-mono">
-              <span className="text-brand-cyan">Línea OVER: {prop.line_over} ({prop.bet_type_display})</span>
-              <span className="text-slate-200 font-bold">{prop.american_odds} (x{prop.odds_over})</span>
+              <span className="text-brand-cyan">
+                Línea OVER: {activeProp.line_over} ({formatBetType(activeProp.bet_type)})
+              </span>
+              <span className="text-slate-200 font-bold">
+                {activeProp.american_odds || `x${activeProp.odds_over}`} (x{activeProp.odds_over})
+              </span>
             </div>
           </div>
         )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Stake Amount */}
             <div>
@@ -171,6 +253,7 @@ export default function AddBetModal({ isOpen, onClose, prop, onBetAdded }) {
               variant="primary"
               size="md"
               isLoading={loading}
+              disabled={!activeProp?.prop_id}
               className="flex-1"
             >
               Guardar en Tracker

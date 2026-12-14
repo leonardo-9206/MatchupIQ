@@ -224,15 +224,17 @@ export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId
           </div>
 
           {/* Footer note */}
-          <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
             <div className="flex items-center gap-2">
               <Info className="h-4 w-4 text-sky-400" />
               <span>
-                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo, Route Tree y Esquemas Man vs Zone).
+                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo y Recepción, Route Tree y Esquemas Man vs Zone).
               </span>
             </div>
             {(position === 'WR' || position === 'TE') && (
-              <span className="text-emerald-400">Mapa de acarreos deshabilitado para receptores ({position})</span>
+              <span className="text-emerald-400">
+                Receiving Zones, Route Tree y Man vs Zone activos ({position})
+              </span>
             )}
           </div>
 

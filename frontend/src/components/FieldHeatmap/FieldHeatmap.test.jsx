@@ -38,7 +38,7 @@ describe('FieldHeatmap', () => {
 
     const { rerender } = render(<FieldHeatmap playerId={3} metric="attempts" />);
     expect(await screen.findByLabelText('Middle: Attempts 68')).toBeInTheDocument();
-    expect(screen.getByText('Mock data · backend offline')).toBeInTheDocument();
+    expect(screen.getByText('Datos de referencia')).toBeInTheDocument();
 
     rerender(<FieldHeatmap playerId={4} metric="attempts" />);
     expect(await screen.findByLabelText('Middle: Attempts 52')).toBeInTheDocument();

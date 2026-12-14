@@ -1,14 +1,33 @@
-import React, { useState } from 'react';
-import { X, User, Plus, Edit2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Edit2, AlertCircle } from 'lucide-react';
 import Button from '../common/Button.jsx';
 
 export default function PlayerModal({ isOpen, onClose, player = null, teams = [], onSave }) {
   const isEditing = Boolean(player);
-  const [name, setName] = useState(player?.name || '');
-  const [position, setPosition] = useState(player?.position || 'QB');
-  const [teamId, setTeamId] = useState(player?.team_id || teams[0]?.team_id || 1);
-  const [statAverage, setStatAverage] = useState(player?.stat_average || 0.0);
+  const [name, setName] = useState('');
+  const [position, setPosition] = useState('QB');
+  const [teamId, setTeamId] = useState(teams[0]?.team_id || 1);
+  const [statAverage, setStatAverage] = useState('0');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Sync form fields when modal opens or the target player changes
+  useEffect(() => {
+    if (isOpen) {
+      setError('');
+      if (player) {
+        setName(player.name || '');
+        setPosition(player.position || 'QB');
+        setTeamId(player.team_id || teams[0]?.team_id || 1);
+        setStatAverage(player.stat_average != null ? String(player.stat_average) : '0');
+      } else {
+        setName('');
+        setPosition('QB');
+        setTeamId(teams[0]?.team_id || 1);
+        setStatAverage('0');
+      }
+    }
+  }, [isOpen, player, teams]);
 
   if (!isOpen) return null;
 
@@ -16,15 +35,25 @@ export default function PlayerModal({ isOpen, onClose, player = null, teams = []
     e.preventDefault();
     if (!name.trim()) return;
 
+    setError('');
     setLoading(true);
-    await onSave({
-      name: name.trim(),
-      position: position.trim().toUpperCase(),
-      team_id: parseInt(teamId),
-      stat_average: parseFloat(statAverage) || 0.0,
-    });
-    setLoading(false);
-    onClose();
+    try {
+      const result = await onSave({
+        name: name.trim(),
+        position: position.trim().toUpperCase(),
+        team_id: parseInt(teamId, 10),
+        stat_average: parseFloat(statAverage) || 0.0,
+      });
+
+      if (result && result.success === false) {
+        setError(result.message || 'No se pudo guardar el jugador.');
+        return;
+      }
+
+      onClose();
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -33,7 +62,9 @@ export default function PlayerModal({ isOpen, onClose, player = null, teams = []
 
       <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#070B16] p-6 shadow-2xl z-10 text-slate-100">
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Cerrar modal de jugador"
           className="absolute top-4 right-4 rounded-lg p-1 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
         >
           <X className="h-5 w-5" />
@@ -52,6 +83,13 @@ export default function PlayerModal({ isOpen, onClose, player = null, teams = []
             </p>
           </div>
         </div>
+
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -86,6 +124,7 @@ export default function PlayerModal({ isOpen, onClose, player = null, teams = []
                   <option value="K">K (Kicker)</option>
                 </optgroup>
                 <optgroup label="Liga MX">
+                  <option value="ST">ST (Striker / Delantero)</option>
                   <option value="DEL">DEL (Delantero)</option>
                   <option value="MED">MED (Mediocampista)</option>
                   <option value="DEF">DEF (Defensa)</option>

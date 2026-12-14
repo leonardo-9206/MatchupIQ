@@ -9,15 +9,19 @@ import {
   Trash2,
   Edit2,
   Plus,
-  Filter,
   Check,
-  Ban
+  AlertTriangle,
+  X
 } from 'lucide-react';
 import Button from './common/Button.jsx';
 import { calculateTrackerMetrics } from '../services/trackerService.js';
+import { formatBetType, formatAmericanOdds } from '../utils/formatters.js';
 
 export default function BetTrackerView({
   bets,
+  backendMetrics = null,
+  errorMessage = '',
+  onDismissError,
   onUpdateStatus,
   onUpdateNotes,
   onDeleteBet,
@@ -27,7 +31,7 @@ export default function BetTrackerView({
   const [editingBetId, setEditingBetId] = useState(null);
   const [editNoteText, setEditNoteText] = useState('');
 
-  const metrics = calculateTrackerMetrics(bets);
+  const metrics = calculateTrackerMetrics(bets, backendMetrics);
 
   const filteredBets = bets.filter((b) => {
     if (statusFilter === 'all') return true;
@@ -39,14 +43,14 @@ export default function BetTrackerView({
     setEditNoteText(bet.notes || '');
   };
 
-  const handleSaveEdit = (betId) => {
-    onUpdateNotes(betId, editNoteText);
+  const handleSaveEdit = async (betId) => {
+    await onUpdateNotes(betId, editNoteText);
     setEditingBetId(null);
   };
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      
+
       {/* Header and Add Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
@@ -72,9 +76,23 @@ export default function BetTrackerView({
         </Button>
       </div>
 
+      {errorMessage && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-300 font-mono">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>{errorMessage}</span>
+          </div>
+          {onDismissError && (
+            <button type="button" onClick={onDismissError} aria-label="Cerrar error" className="text-red-300 hover:text-white">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* KPI Metrics Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        
+
         {/* Total Profit / Loss */}
         <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-5">
           <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-2">
@@ -85,7 +103,7 @@ export default function BetTrackerView({
             {metrics.isProfitable ? '+' : ''}${metrics.totalProfit}
           </div>
           <p className="text-[11px] text-slate-500 mt-1 font-mono">
-            Total Apostado: ${metrics.totalStaked}
+            Apostado Resuelto: ${metrics.totalStaked}
           </p>
         </div>
 
@@ -99,7 +117,7 @@ export default function BetTrackerView({
             {metrics.roi}%
           </div>
           <p className="text-[11px] text-slate-500 mt-1 font-mono">
-            Rendimiento sobre bankroll
+            Rendimiento sobre jugadas resueltas
           </p>
         </div>
 
@@ -199,8 +217,11 @@ export default function BetTrackerView({
         <div className="space-y-3">
           {filteredBets.map((bet) => {
             const isEditing = editingBetId === bet.bet_id;
-            const payout = (bet.stake_amount * bet.taken_odds).toFixed(2);
-            const profit = (payout - bet.stake_amount).toFixed(2);
+            const stake = Number(bet.stake_amount) || 0;
+            const odds = Number(bet.taken_odds) || 1.9;
+            const payout = (stake * odds).toFixed(2);
+            const profit = (Number(payout) - stake).toFixed(2);
+            const betLabel = formatBetType(bet.bet_type || bet.bet_type_display);
 
             return (
               <div
@@ -208,7 +229,7 @@ export default function BetTrackerView({
                 className="rounded-2xl border border-slate-800 bg-[#0D1527] p-5 shadow-sm hover:border-slate-700 transition-all"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  
+
                   {/* Left: Player & Bet details */}
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -218,14 +239,16 @@ export default function BetTrackerView({
                       <span className="font-mono text-xs text-slate-400 bg-surface-1 px-2 py-0.5 rounded border border-slate-800">
                         {bet.player_position} • {bet.team_abbreviation}
                       </span>
-                      <span className="text-xs text-slate-400 font-mono">
-                        vs {bet.opponent_abbreviation}
-                      </span>
+                      {bet.opponent_abbreviation && (
+                        <span className="text-xs text-slate-400 font-mono">
+                          vs {bet.opponent_abbreviation}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="text-xs text-slate-300 font-mono flex items-center gap-2">
-                      <span className="text-brand-cyan">{bet.bet_type_display}</span>
-                      {bet.line_over > 0 && <span>• Línea: <strong>{bet.line_over}</strong></span>}
+                    <div className="text-xs text-slate-300 font-mono flex flex-wrap items-center gap-2">
+                      <span className="text-brand-cyan">{betLabel}</span>
+                      {Number(bet.line_over) > 0 && <span>• Línea: <strong>{bet.line_over}</strong></span>}
                       <span>• Book: <strong className="text-slate-200">{bet.bookmaker_name}</strong></span>
                       <span className="text-slate-500">({bet.created_at})</span>
                     </div>
@@ -235,12 +258,12 @@ export default function BetTrackerView({
                   <div className="flex items-center gap-6 font-mono text-xs">
                     <div>
                       <span className="text-slate-500 block uppercase">Monto</span>
-                      <span className="text-base font-bold text-white">${bet.stake_amount}</span>
+                      <span className="text-base font-bold text-white">${stake.toFixed(2)}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block uppercase">Cuota</span>
                       <span className="text-base font-bold text-brand-cyan">
-                        {bet.american_odds || `x${bet.taken_odds}`}
+                        {bet.american_odds || formatAmericanOdds(odds)}
                       </span>
                     </div>
                     <div>
@@ -253,7 +276,7 @@ export default function BetTrackerView({
 
                   {/* Right: Status Pill & Actions */}
                   <div className="flex items-center gap-2 flex-wrap">
-                    
+
                     {/* Status Changer Buttons */}
                     <div className="flex rounded-xl bg-[#050811] p-1 border border-slate-800">
                       <button

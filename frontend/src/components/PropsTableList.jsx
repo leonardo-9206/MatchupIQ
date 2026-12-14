@@ -1,7 +1,9 @@
 import React from 'react';
-import { Layers, Star, BarChart2, Check, ArrowRight } from 'lucide-react';
+import { Layers, Star, BarChart2, RefreshCw } from 'lucide-react';
+import Button from './common/Button.jsx';
+import { formatBetType } from '../utils/formatters.js';
 
-export default function PropsTableList({ props, onOpenStats, searchQuery }) {
+export default function PropsTableList({ props, onOpenStats, searchQuery, selectedSport = 'all', onRetry }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Clean Section Header */}
@@ -21,10 +23,17 @@ export default function PropsTableList({ props, onOpenStats, searchQuery }) {
       </div>
 
       {props.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-12 text-center">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-12 text-center space-y-3">
           <p className="text-slate-400 text-sm">
-            No se encontraron proposiciones que coincidan con "{searchQuery}".
+            {searchQuery?.trim()
+              ? `No se encontraron proposiciones que coincidan con "${searchQuery}".`
+              : `No hay proposiciones disponibles para ${selectedSport === 'ligamx' ? 'Liga MX' : selectedSport === 'nfl' ? 'NFL' : 'esta selección'} en este momento.`}
           </p>
+          {!searchQuery?.trim() && onRetry && (
+            <Button variant="secondary" size="sm" icon={RefreshCw} onClick={onRetry}>
+              <span>Actualizar catálogo</span>
+            </Button>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-cyan/20 bg-[#0D1527] shadow-xl">
@@ -81,7 +90,7 @@ export default function PropsTableList({ props, onOpenStats, searchQuery }) {
 
                       {/* Market / Prop Type */}
                       <td className="px-4 py-4 font-medium text-slate-200">
-                        {p.bet_type_display}
+                        {formatBetType(p.bet_type)}
                       </td>
 
                       {/* Line Over */}
