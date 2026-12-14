@@ -2,17 +2,18 @@ import { HEAT_STOPS } from '../FieldHeatmap/heatScale.js';
 
 // Small pieces shared by FieldHeatmap, RouteTree and CoverageSplits.
 
-/** Shows whether the numbers come from the PHP API or from the local mock. */
+/** Shows a clean user-facing data origin indicator without exposing internal routes or debug labels. */
 export function SourceBadge({ source }) {
   if (!source) return null;
   const live = source === 'backend';
   return (
     <span
+      data-testid="tactics-source-badge"
       className={`self-start rounded-full px-3 py-1 text-xs font-semibold ${
         live ? 'bg-emerald-500/10 text-[#00E676]' : 'bg-amber-500/10 text-[#FF9100]'
       }`}
     >
-      {live ? 'Live data · /api/tactics' : 'Mock data · backend offline'}
+      {live ? 'Datos en vivo' : 'Datos de referencia'}
     </span>
   );
 }

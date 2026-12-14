@@ -37,9 +37,9 @@ test.describe('Tactical modal', () => {
     expect(await tabNames(page)).toEqual(['Rushing Heatmap', 'Route Tree', 'Man vs Zone']);
     await expect(dialog.getByRole('tab', { name: 'Rushing Heatmap' })).toHaveAttribute('aria-selected', 'true');
 
-    // 5 run lanes drawn on the field, with the mock data because the backend is offline
+    // 5 run lanes drawn on the field, with reference data when the tactics API is offline
     await expect(dialog.getByRole('button', { name: /^(Left|Right) (End|Tackle):|^Middle:/ })).toHaveCount(5);
-    await expect(dialog.getByText('Mock data · backend offline')).toBeVisible();
+    await expect(dialog.getByText('Datos de referencia')).toBeVisible();
   });
 
   test('shows the breakdown of a lane on hover and recolors it by metric', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Tactical modal', () => {
     await openTacticalMap(page, 'Isiah Pacheco');
     const dialog = modal(page);
 
-    await expect(dialog.getByText('Live data · /api/tactics')).toBeVisible();
+    await expect(dialog.getByText('Datos en vivo')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Middle: Attempts 99' })).toBeVisible();
   });
 

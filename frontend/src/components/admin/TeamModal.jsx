@@ -1,14 +1,33 @@
-import React, { useState } from 'react';
-import { X, Shield, Plus, Edit2, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Edit2, AlertCircle } from 'lucide-react';
 import Button from '../common/Button.jsx';
 
 export default function TeamModal({ isOpen, onClose, team = null, onSave }) {
   const isEditing = Boolean(team);
-  const [name, setName] = useState(team?.name || '');
-  const [abbreviation, setAbbreviation] = useState(team?.abbreviation || '');
-  const [sportId, setSportId] = useState(team?.sport_id || 1);
-  const [defensiveRank, setDefensiveRank] = useState(team?.defensive_rank || 16);
+  const [name, setName] = useState('');
+  const [abbreviation, setAbbreviation] = useState('');
+  const [sportId, setSportId] = useState(1);
+  const [defensiveRank, setDefensiveRank] = useState('16');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Sync form fields when modal opens or the target team changes
+  useEffect(() => {
+    if (isOpen) {
+      setError('');
+      if (team) {
+        setName(team.name || '');
+        setAbbreviation(team.abbreviation || '');
+        setSportId(team.sport_id || 1);
+        setDefensiveRank(team.defensive_rank != null ? String(team.defensive_rank) : '16');
+      } else {
+        setName('');
+        setAbbreviation('');
+        setSportId(1);
+        setDefensiveRank('16');
+      }
+    }
+  }, [isOpen, team]);
 
   if (!isOpen) return null;
 
@@ -16,15 +35,25 @@ export default function TeamModal({ isOpen, onClose, team = null, onSave }) {
     e.preventDefault();
     if (!name.trim() || !abbreviation.trim()) return;
 
+    setError('');
     setLoading(true);
-    await onSave({
-      name: name.trim(),
-      abbreviation: abbreviation.trim().toUpperCase(),
-      sport_id: parseInt(sportId),
-      defensive_rank: parseInt(defensiveRank),
-    });
-    setLoading(false);
-    onClose();
+    try {
+      const result = await onSave({
+        name: name.trim(),
+        abbreviation: abbreviation.trim().toUpperCase(),
+        sport_id: parseInt(sportId, 10),
+        defensive_rank: parseInt(defensiveRank, 10),
+      });
+
+      if (result && result.success === false) {
+        setError(result.message || 'No se pudo guardar el equipo.');
+        return;
+      }
+
+      onClose();
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -33,7 +62,9 @@ export default function TeamModal({ isOpen, onClose, team = null, onSave }) {
 
       <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#070B16] p-6 shadow-2xl z-10 text-slate-100">
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Cerrar modal de equipo"
           className="absolute top-4 right-4 rounded-lg p-1 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
         >
           <X className="h-5 w-5" />
@@ -52,6 +83,13 @@ export default function TeamModal({ isOpen, onClose, team = null, onSave }) {
             </p>
           </div>
         </div>
+
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -76,7 +114,7 @@ export default function TeamModal({ isOpen, onClose, team = null, onSave }) {
               <input
                 type="text"
                 required
-                maxLength={5}
+                maxLength={10}
                 value={abbreviation}
                 onChange={(e) => setAbbreviation(e.target.value.toUpperCase())}
                 placeholder="KC"

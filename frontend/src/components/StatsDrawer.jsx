@@ -1,12 +1,17 @@
 import React from 'react';
 import { X, Star, BarChart3, Shield, BookmarkPlus, Flame } from 'lucide-react';
 import Button from './common/Button.jsx';
+import { formatBetType, formatAmericanOdds } from '../utils/formatters.js';
 
 export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAddBet }) {
   if (!isOpen || !prop) return null;
 
   const isNfl = prop.sport_slug === 'nfl';
   const hasHeatmap = isNfl && (prop.bet_type === 'rushing_yards' || prop.bet_type === 'receiving_yards' || prop.bet_type === 'passing_yards');
+  const betLabel = formatBetType(prop.bet_type);
+  const displayOdds = prop.american_odds || formatAmericanOdds(prop.odds_over);
+  const bookmakersOdds = Array.isArray(prop.bookmakers_odds) ? prop.bookmakers_odds : [];
+  const recentGames = Array.isArray(prop.recent_games) ? prop.recent_games : [];
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
@@ -18,7 +23,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
 
       <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
         <div className="w-screen max-w-md border-l border-brand-cyan/30 bg-[#070B16] text-slate-100 shadow-glow-drawer flex flex-col justify-between">
-          
+
           {/* Header */}
           <div className="border-b border-slate-800 p-5">
             <div className="flex items-center justify-between">
@@ -29,7 +34,9 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                 <span className="font-mono text-xs text-slate-400">ID: #{prop.prop_id}</span>
               </div>
               <button
+                type="button"
                 onClick={onClose}
+                aria-label="Cerrar panel de estadísticas"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-surface-elevated hover:text-white transition-all"
               >
                 <X className="h-5 w-5" />
@@ -41,7 +48,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                 {prop.player_name}
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                {prop.player_position} • {prop.team_name} ({prop.team_abbreviation})
+                {prop.player_position} • {prop.team_name} ({prop.team_abbreviation}) • {betLabel}
               </p>
             </div>
 
@@ -70,7 +77,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block font-mono">Línea Evaluada</span>
+                <span className="text-[10px] text-slate-400 block font-mono">{betLabel}</span>
                 <span className="font-mono text-base font-bold text-white">{prop.line_over}</span>
               </div>
             </div>
@@ -78,7 +85,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
 
           {/* Drawer Body (Scrollable) */}
           <div className="flex-1 overflow-y-auto p-5 space-y-6">
-            
+
             {/* Tactical Heatmap Button directly in drawer */}
             {hasHeatmap && onOpenHeatmap && (
               <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
@@ -88,7 +95,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                       Mapa Táctico del Campo NFL
                     </h4>
                     <p className="text-xs text-slate-400">
-                      Desglose de acarreos por carril y éxito en zonas
+                      Desglose de zonas, rutas y rendimiento Man vs Zone
                     </p>
                   </div>
                   <Button
@@ -114,43 +121,49 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                 <span className="text-[10px] text-slate-400 font-mono">Línea OVER</span>
               </div>
 
-              <div className="space-y-2">
-                {prop.bookmakers_odds?.map((b) => (
-                  <div
-                    key={b.name}
-                    className={`flex items-center justify-between rounded-xl p-3 border transition-all ${
-                      b.is_best
-                        ? 'border-amber-500/50 bg-amber-500/10 shadow-sm'
-                        : 'border-slate-800 bg-[#0D1527]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      {b.is_best ? (
-                        <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      ) : (
-                        <div className="h-2 w-2 rounded-full bg-slate-600 ml-1 mr-1" />
-                      )}
-                      <div>
-                        <span className="font-bold text-xs text-white block">{b.name}</span>
-                        {b.is_best && (
-                          <span className="text-[10px] font-mono font-semibold text-amber-400 uppercase">
-                            ★ Mejor Precio del Mercado
-                          </span>
+              {bookmakersOdds.length > 0 ? (
+                <div className="space-y-2">
+                  {bookmakersOdds.map((b) => (
+                    <div
+                      key={b.name}
+                      className={`flex items-center justify-between rounded-xl p-3 border transition-all ${
+                        b.is_best
+                          ? 'border-amber-500/50 bg-amber-500/10 shadow-sm'
+                          : 'border-slate-800 bg-[#0D1527]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {b.is_best ? (
+                          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                        ) : (
+                          <div className="h-2 w-2 rounded-full bg-slate-600 ml-1 mr-1" />
                         )}
+                        <div>
+                          <span className="font-bold text-xs text-white block">{b.name}</span>
+                          {b.is_best && (
+                            <span className="text-[10px] font-mono font-semibold text-amber-400 uppercase">
+                              ★ Mejor Precio del Mercado
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-right font-mono">
+                        <span className={`text-sm font-bold ${b.is_best ? 'text-amber-300' : 'text-slate-200'}`}>
+                          {b.over || formatAmericanOdds(b.decimal)}
+                        </span>
+                        <span className="block text-[10px] text-slate-400">
+                          Línea: {b.line} (Dec: {b.decimal})
+                        </span>
                       </div>
                     </div>
-
-                    <div className="text-right font-mono">
-                      <span className={`text-sm font-bold ${b.is_best ? 'text-amber-300' : 'text-slate-200'}`}>
-                        {b.over}
-                      </span>
-                      <span className="block text-[10px] text-slate-400">
-                        Línea: {b.line} (Dec: {b.decimal})
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-slate-800 bg-[#0D1527] p-4 text-center text-xs text-slate-400">
+                  Sin cuotas comparativas disponibles para esta proposición.
+                </div>
+              )}
             </div>
 
             {/* 2. Recent Performance Trend (Last 5 Games) */}
@@ -160,37 +173,45 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                   <BarChart3 className="h-4 w-4 text-brand-cyan" />
                   <span>Historial Real (Últimos 5 Partidos)</span>
                 </div>
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 font-mono">
-                  {prop.streak_hits} Over
-                </span>
+                {prop.streak_hits && (
+                  <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 font-mono">
+                    {prop.streak_hits} Over
+                  </span>
+                )}
               </div>
 
-              {/* Bar charts representation */}
-              <div className="space-y-2.5 pt-2">
-                {prop.recent_games?.map((g, idx) => {
-                  const percentage = Math.min(100, Math.round((g.value / (prop.line_over * 1.3)) * 100));
-                  return (
-                    <div key={idx} className="text-xs">
-                      <div className="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
-                        <span>{g.game}</span>
-                        <span className={g.hit ? 'text-edge-positive font-bold' : 'text-slate-400'}>
-                          {g.value} {g.hit ? '✓ OVER' : '✗ UNDER'}
-                        </span>
+              {recentGames.length > 0 ? (
+                <div className="space-y-2.5 pt-2">
+                  {recentGames.map((g, idx) => {
+                    const denominator = Number(prop.line_over) > 0 ? Number(prop.line_over) * 1.3 : 1;
+                    const percentage = Math.min(100, Math.round((g.value / denominator) * 100));
+                    return (
+                      <div key={idx} className="text-xs">
+                        <div className="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
+                          <span>{g.game}</span>
+                          <span className={g.hit ? 'text-edge-positive font-bold' : 'text-slate-400'}>
+                            {g.value} {g.hit ? '✓ OVER' : '✗ UNDER'}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              g.hit
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                : 'bg-slate-600'
+                            }`}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            g.hit
-                              ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                              : 'bg-slate-600'
-                          }`}
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="py-4 text-center text-xs text-slate-400">
+                  Sin historial reciente disponible para este jugador.
+                </p>
+              )}
             </div>
 
             {/* 3. Matchup Context & Defense Ranking */}
@@ -207,7 +228,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                     <span>Contexto Defensivo del Rival</span>
                   </div>
                   <p className="text-slate-300 leading-relaxed text-[11px]">
-                    {rival} se ubica como la defensa <strong className="text-white">#{rank}</strong> de la liga permitiendo yardas en esta categoría {isTough ? '(unidad élite conteniendo el avance)' : isFavorable ? '(unidad permisiva que concede alto yardaje)' : '(rendimiento de media tabla)'}. {
+                    {rival} se ubica como la defensa <strong className="text-white">#{rank}</strong> de la liga permitiendo {betLabel.toLowerCase()} {isTough ? '(unidad élite conteniendo el avance)' : isFavorable ? '(unidad permisiva que concede alto volumen)' : '(rendimiento de media tabla)'}. {
                       prop.calculated_edge >= 0
                         ? (isTough
                             ? 'A pesar del emparejamiento defensivo exigente, el volumen histórico del jugador supera la línea del mercado (+EV).'
@@ -233,7 +254,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
               <span>Agregar a mi Bet Tracker</span>
             </Button>
             <p className="text-center text-[10px] text-slate-500 mt-2 font-mono">
-              Registra cuota {prop.american_odds} con {prop.best_bookmaker}
+              Registra cuota {displayOdds}{prop.best_bookmaker ? ` con ${prop.best_bookmaker}` : ''}
             </p>
           </div>
 
@@ -242,5 +263,3 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
     </div>
   );
 }
-
-

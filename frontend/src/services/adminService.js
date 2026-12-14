@@ -1,15 +1,16 @@
 /**
  * adminService.js
- * Service for administrative operations such as live odds synchronization with The Odds API.
- * Target route: POST /api/admin/odds/refresh.php
+ * Service for administrative operations: live odds synchronization, ESPN data ingestion, and DB stats.
  */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 
 /**
- * Triggers on-demand synchronization with The Odds API
+ * Triggers on-demand synchronization with The Odds API.
+ * Target route: POST /api/admin/odds/refresh.php
+ *
  * @param {string} sport - default 'americanfootball_nfl'
- * @returns {Promise<{success: boolean, message: string, data?: object}>}
+ * @returns {Promise<{success: boolean, message: string, data?: object, status?: number}>}
  */
 export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
   try {
@@ -18,7 +19,7 @@ export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
       headers: {
         'Content-Type': 'application/json',
       },
-      credentials: 'include', // sends admin session cookies
+      credentials: 'include',
       body: JSON.stringify({ sport }),
     });
 
@@ -30,25 +31,58 @@ export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
         message: json.message || 'Cuotas sincronizadas exitosamente.',
         data: json.data,
       };
-    } else {
+    }
+
+    return {
+      success: false,
+      message: json?.message || 'Error al sincronizar cuotas con The Odds API.',
+      status: res.status,
+    };
+  } catch {
+    return {
+      success: false,
+      status: 0,
+      message: 'No se pudo conectar con el servidor para sincronizar The Odds API.',
+    };
+  }
+}
+
+/**
+ * Triggers live ingestion of recent 5-game athlete logs from ESPN API.
+ * Target route: POST /api/admin/espn/sync.php
+ *
+ * @returns {Promise<{success: boolean, message: string, data?: object, status?: number}>}
+ */
+export async function syncAdminEspn() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/admin/espn/sync.php`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    const json = await res.json().catch(() => null);
+
+    if (res.ok && (json?.status === 'success' || json?.success)) {
       return {
-        success: false,
-        message: json?.message || 'Error al sincronizar cuotas con The Odds API.',
-        status: res.status,
+        success: true,
+        message: json.message || 'Registros de ESPN sincronizados exitosamente.',
+        data: json.data,
       };
     }
-  } catch (err) {
-    // If backend offline, simulate smooth successful admin refresh for frontend dev
+
     return {
-      success: true,
-      simulated: true,
-      message: 'Modo simulación: Cuotas actualizadas localmente desde The Odds API.',
-      data: {
-        sport_key: sport,
-        cached_records: 12,
-        props_updated: 6,
-        benchmark_ms: 124.5,
-      },
+      success: false,
+      message: json?.message || 'Error al sincronizar datos desde ESPN.',
+      status: res.status,
+    };
+  } catch {
+    return {
+      success: false,
+      status: 0,
+      message: 'No se pudo conectar con el servidor para sincronizar ESPN.',
     };
   }
 }
@@ -56,7 +90,8 @@ export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
 /**
  * Retrieves database health metrics and system statistics for the Admin Panel.
  * Target route: GET /api/admin/stats.php
- * @returns {Promise<{success: boolean, data?: object, message?: string}>}
+ *
+ * @returns {Promise<{success: boolean, data?: object, message?: string, status?: number}>}
  */
 export async function getAdminStats() {
   try {
@@ -65,7 +100,7 @@ export async function getAdminStats() {
       headers: {
         'Content-Type': 'application/json',
       },
-      credentials: 'include', // sends admin session cookies
+      credentials: 'include',
     });
 
     const json = await res.json().catch(() => null);
@@ -75,33 +110,18 @@ export async function getAdminStats() {
         success: true,
         data: json.data,
       };
-    } else {
-      return {
-        success: false,
-        message: json?.message || 'Error al obtener estadísticas del sistema.',
-        status: res.status,
-      };
     }
-  } catch (err) {
+
     return {
-      success: true,
-      simulated: true,
-      data: {
-        counts: {
-          users: 2,
-          players: 268,
-          teams: 32,
-          props: 33,
-          player_game_logs: 180,
-          player_heatmaps: 590,
-          coverage_splits: 456,
-        },
-        database: {
-          engine: 'MySQL / TiDB Cloud',
-          status: 'connected',
-        },
-        ping_ms: 24.5,
-      },
+      success: false,
+      message: json?.message || 'Error al obtener estadísticas del sistema.',
+      status: res.status,
+    };
+  } catch {
+    return {
+      success: false,
+      status: 0,
+      message: 'No se pudo conectar con el servidor para obtener las estadísticas de base de datos.',
     };
   }
 }

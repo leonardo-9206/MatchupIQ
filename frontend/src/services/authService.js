@@ -1,36 +1,38 @@
 /**
  * authService.js
- * Handles session, login, registration, and logout connecting to PHP Backend (/api/auth/).
+ * Handles session verification, login, registration, and logout against the PHP Backend (/api/auth/).
  */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+
+function extractErrorMessage(data, fallbackMessage) {
+  if (!data) return fallbackMessage;
+  if (data.errors && typeof data.errors === 'object') {
+    const firstError = Object.values(data.errors).flat()[0];
+    if (firstError) return String(firstError);
+  }
+  return data.message || fallbackMessage;
+}
 
 export async function checkSession() {
   try {
     const res = await fetch(`${BACKEND_URL}/api/auth/me.php`, {
       method: 'GET',
-      credentials: 'include', // sends session cookies
+      credentials: 'include',
     });
+
     if (res.ok) {
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (data && data.status === 'success' && data.data?.user) {
+        localStorage.setItem('matchupiq_user', JSON.stringify(data.data.user));
         return { isAuthenticated: true, user: data.data.user };
       }
     }
-  } catch (err) {
-    // Backend offline
+  } catch {
+    // Network or server error; clear stale local session below
   }
 
-  // Check fallback local storage if any
-  const cachedUser = localStorage.getItem('matchupiq_user');
-  if (cachedUser) {
-    try {
-      return { isAuthenticated: true, user: JSON.parse(cachedUser) };
-    } catch {
-      localStorage.removeItem('matchupiq_user');
-    }
-  }
-
+  localStorage.removeItem('matchupiq_user');
   return { isAuthenticated: false, user: null };
 }
 
@@ -45,26 +47,23 @@ export async function loginUser(email, password) {
 
     const data = await res.json().catch(() => null);
 
-    if (res.ok && data?.status === 'success') {
-      const user = data.data?.user || { email, full_name: email.split('@')[0] };
+    if (res.ok && data?.status === 'success' && data.data?.user) {
+      const user = data.data.user;
       localStorage.setItem('matchupiq_user', JSON.stringify(user));
       return { success: true, user };
-    } else {
-      return { success: false, message: data?.message || 'Credenciales inválidas' };
     }
-  } catch (err) {
-    // Fallback simulation for local development if PHP server is down
-    if (email && password) {
-      const simulatedUser = {
-        user_id: 99,
-        full_name: email.split('@')[0],
-        email: email,
-        role: 'user',
-      };
-      localStorage.setItem('matchupiq_user', JSON.stringify(simulatedUser));
-      return { success: true, user: simulatedUser, fallback: true };
-    }
-    return { success: false, message: 'No se pudo conectar con el servidor.' };
+
+    return {
+      success: false,
+      status: res.status,
+      message: extractErrorMessage(data, 'Credenciales inválidas.'),
+    };
+  } catch {
+    return {
+      success: false,
+      status: 0,
+      message: 'No se pudo conectar con el servidor de autenticación.',
+    };
   }
 }
 
@@ -79,18 +78,23 @@ export async function registerUser(fullName, email, password) {
 
     const data = await res.json().catch(() => null);
 
-    if (res.ok && data?.status === 'success') {
-      const user = data.data?.user || { full_name: fullName, email };
+    if (res.ok && data?.status === 'success' && data.data?.user) {
+      const user = data.data.user;
       localStorage.setItem('matchupiq_user', JSON.stringify(user));
       return { success: true, user };
-    } else {
-      return { success: false, message: data?.message || 'Error en el registro.' };
     }
-  } catch (err) {
-    // Fallback simulation
-    const simulatedUser = { user_id: 100, full_name: fullName, email, role: 'user' };
-    localStorage.setItem('matchupiq_user', JSON.stringify(simulatedUser));
-    return { success: true, user: simulatedUser, fallback: true };
+
+    return {
+      success: false,
+      status: res.status,
+      message: extractErrorMessage(data, 'No se pudo completar el registro.'),
+    };
+  } catch {
+    return {
+      success: false,
+      status: 0,
+      message: 'No se pudo conectar con el servidor de autenticación.',
+    };
   }
 }
 
@@ -101,7 +105,7 @@ export async function logoutUser() {
       credentials: 'include',
     });
   } catch {
-    // Ignore error on network
+    // Clear local state regardless of network failure on logout
   }
   localStorage.removeItem('matchupiq_user');
   return { success: true };
