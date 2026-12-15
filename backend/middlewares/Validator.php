@@ -18,13 +18,7 @@ class Validator
         $this->validate();
     }
 
-    /**
-     * Factory method to instantiate and run validation.
-     *
-     * @param array $data Input data (e.g. from JSON body or $_GET/$_POST)
-     * @param array $rules Associative array of field => rules (e.g. 'email' => 'required|email')
-     * @return self
-     */
+    /** Instantiates and executes field validation rules against input data. */
     public static function make(array $data, array $rules): self
     {
         return new self($data, $rules);

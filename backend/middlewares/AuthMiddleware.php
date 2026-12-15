@@ -1,8 +1,6 @@
 <?php
 /**
- * AuthMiddleware
- * Manages secure PHP sessions and route access protection.
- * Follows OWASP recommendations for session cookie security.
+ * Manages PHP session lifecycle, cookie security parameters, and role-based route guards.
  */
 
 require_once __DIR__ . '/../config/Response.php';

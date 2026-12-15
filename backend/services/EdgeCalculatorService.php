@@ -1,28 +1,7 @@
 <?php
 /**
- * EdgeCalculatorService
- * Statistical engine responsible for computing the expected positive value (+EV / Value Edge)
- * for betting player props and tactical coverage scheme modifiers.
- *
- * Mathematical Foundation:
- * 1. Implied Probability:
- *    - Decimal odds: P_implied = (1 / odds) * 100
- *    - American odds (> 0): 100 / (odds + 100) * 100
- *    - American odds (< 0): |odds| / (|odds| + 100) * 100
- *
- * 2. Opponent Defensive Matchup Factor:
- *    - Defensive rankings range from 1 (elite defense) to 32 (weakest defense).
- *    - Baseline: Rank 16.5 is neutral (factor 1.0).
- *    - Rank 32 adds an offensive boost up to +12%.
- *    - Rank 1 applies an offensive suppression up to -12%.
- *
- * 3. Projected / True Probability:
- *    - Projects performance comparing adjusted player baseline vs the line.
- *    - P_projected = 50% + [(adjusted_average - line) / line] * sensitivity
- *
- * 4. Value Edge (+EV) & Tactical Coverage Modifier (HU-11):
- *    - Edge = (P_projected - P_implied) + Tactical_Edge_Boost
- *    - A positive Edge indicates betting value where market misprices true likelihood.
+ * Computes expected value (+EV / Value Edge) for player props by comparing
+ * opponent-adjusted projections against implied market probability and tactical modifiers.
  */
 
 class EdgeCalculatorService
@@ -33,14 +12,7 @@ class EdgeCalculatorService
     private const MAX_TACTICAL_BOOST = 6.0; // +/- 6.0 percentage points max tactical scheme modifier
 
     /**
-     * Calculates the statistical Edge (+EV) for a given prop line and market odds.
-     *
-     * @param float $playerAverage Historical baseline stat average of the athlete
-     * @param float $line Over/Under line threshold offered by the bookmaker
-     * @param float $odds Market odds in decimal format (e.g. 1.90) or American format (e.g. -110, +130)
-     * @param int $opposingDefensiveRank Defensive ranking of the opponent (1 to 32)
-     * @param float $tacticalEdgeBoost Optional tactical coverage scheme modifier (in percentage points)
-     * @return array Detailed analytical breakdown
+     * Computes Value Edge (+EV) for a prop line, market odds, opponent defensive rank, and optional tactical boost.
      */
     public function calculateEdge(
         float $playerAverage,
@@ -89,14 +61,7 @@ class EdgeCalculatorService
     }
 
     /**
-     * Computes the tactical Edge boost (in percentage points) for a receiver based on
-     * Man vs Zone coverage alignment against the opposing defense's scheme tendencies.
-     *
-     * @param float $projectedCatchRate Weighted catch rate given opponent's Man/Zone frequency
-     * @param float $overallCatchRate Baseline overall catch rate across all targets
-     * @param float $schemeDifferential Absolute catch rate difference between preferred and secondary scheme
-     * @param string $tacticalAdvantage 'FAVORABLE', 'UNFAVORABLE', or 'NEUTRAL'
-     * @return float Tactical edge modifier in percentage points
+     * Computes the clamped tactical Edge boost (percentage points) from Man vs Zone matchup alignment.
      */
     public function calculateTacticalEdgeBoost(
         float $projectedCatchRate,

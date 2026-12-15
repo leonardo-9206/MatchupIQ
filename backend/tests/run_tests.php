@@ -7,21 +7,9 @@ if (PHP_SAPI !== 'cli') {
 }
 
 /**
- * MatchupIQ — Backend Automated Integration Test Suite
- * Evaluates Sprint 1, Sprint 2, Sprint 3 & Sprint 4 Backend requirements:
- * 1. Health & CORS Infrastructure
- * 2. Access Restrictions & RBAC (401 Unauthorized, 403 Forbidden)
- * 3. Server-side Input Validation (400 Bad Request, 422 Unprocessable)
- * 4. Secure Authentication Flow (Register 201, Login 200, Duplicate 409, Logout 200)
- * 5. Persistent Props Data Flow & Value Edge Calculation
- * 6. NFL Tactical Analytics (Heatmaps, WR/TE Receiving Zones, Coverage Splits & Route Trees)
- * 7. Bet Tracker Full CRUD & OWASP BOLA Access Control
- * 8. Protected Admin Endpoints & Quota Shielding
- *
- * Usage:
- *   php backend/tests/run_tests.php [baseUrl]
- * Example:
- *   php backend/tests/run_tests.php http://127.0.0.1:8000
+ * Backend integration test suite covering health/CORS, auth, validation, props,
+ * tactical analytics, Bet Tracker CRUD/ownership isolation, and admin catalogs.
+ * Usage: php backend/tests/run_tests.php [baseUrl]
  */
 
 class TestRunner
@@ -437,9 +425,9 @@ class TestRunner
         }
 
         // ==========================================
-        // Suite 7: Bet Tracker CRUD & OWASP BOLA Protection
+        // Suite 7: Bet Tracker CRUD & Ownership Isolation
         // ==========================================
-        $this->section("Suite 7: Bet Tracker Full CRUD & OWASP BOLA Access Control");
+        $this->section("Suite 7: Bet Tracker Full CRUD & Ownership Access Control");
 
         // 1. Unauthenticated access blocked
         $unauthTracker = $this->request('GET', '/api/tracker/index.php');
@@ -467,7 +455,7 @@ class TestRunner
                 'prop_id'      => 1,
                 'taken_odds'   => 1.95,
                 'stake_amount' => 250.0,
-                'notes'        => 'Sprint 3 Integration Test Bet'
+                'notes'        => 'Integration test bet'
             ], true);
             $this->assert("POST /api/tracker/create.php logs bet with 201 Created", $createBet['code'] === 201);
             $createdBetId = $createBet['json']['data']['bet']['bet_id'] ?? null;
@@ -483,7 +471,7 @@ class TestRunner
                 $this->assert("POST /api/tracker/update.php updates status-only with 200 OK", $updateStatusOnly['code'] === 200);
                 $this->assert("Status-only update sets status='won' and preserves existing notes",
                     ($updateStatusOnly['json']['data']['bet']['status'] ?? '') === 'won'
-                    && ($updateStatusOnly['json']['data']['bet']['notes'] ?? '') === 'Sprint 3 Integration Test Bet');
+                    && ($updateStatusOnly['json']['data']['bet']['notes'] ?? '') === 'Integration test bet');
 
                 $updateNotesOnly = $this->request('PUT', '/api/tracker/update.php', [
                     'bet_id' => $createdBetId,
@@ -494,7 +482,7 @@ class TestRunner
                     && ($updateNotesOnly['json']['data']['bet']['status'] ?? '') === 'won'
                     && ($updateNotesOnly['json']['data']['bet']['notes'] ?? '') === 'Updated notes while preserving won status');
 
-                // BOLA Protection Test: Logout User 1, Login User 2 (Admin) and try to modify or delete User 1's bet
+                // Ownership isolation test: logout User 1, login User 2 (Admin) and try to delete User 1's bet
                 $this->request('POST', '/api/auth/logout.php', null, true);
 
                 $loginU2 = $this->request('POST', '/api/auth/login.php', [
@@ -509,12 +497,12 @@ class TestRunner
                     $this->assert("Admin stats payload contains database table counts and ping_ms", 
                         isset($adminStats['json']['data']['counts']['players'], $adminStats['json']['data']['ping_ms']));
 
-                    // Try to delete User 1's bet as User 2 (should be blocked by BOLA)
-                    $bolaDelete = $this->request('POST', '/api/tracker/delete.php', [
+                    // Try to delete User 1's bet as User 2 (should be rejected with 404)
+                    $crossUserDelete = $this->request('POST', '/api/tracker/delete.php', [
                         'bet_id' => $createdBetId
                     ], true);
-                    $this->assert("OWASP BOLA: User 2 attempting to delete User 1's bet is rejected with 404/Access Denied", 
-                        $bolaDelete['code'] === 404);
+                    $this->assert("Ownership isolation: User 2 attempting to delete User 1's bet is rejected with 404 Not Found", 
+                        $crossUserDelete['code'] === 404);
 
                     // Re-login User 1 and clean up the bet via `id` query parameter
                     $this->request('POST', '/api/auth/logout.php', null, true);

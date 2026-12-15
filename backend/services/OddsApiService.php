@@ -1,9 +1,6 @@
 <?php
 /**
- * OddsApiService
- * Middleware service to consume The Odds API via cURL with local MySQL caching (15 min TTL)
- * and automatic synchronization with the relational `props` table.
- * Prevents redundant external calls, protects quota, and delivers sub-250ms responses.
+ * Consumes The Odds API via cURL with a 15-minute MySQL cache and syncs markets into `props`.
  */
 
 require_once __DIR__ . '/../config/Database.php';
@@ -22,7 +19,7 @@ class OddsApiService
         $this->db = $db ?? Database::getInstance()->getConnection();
         $this->apiKey = getenv('ODDS_API_KEY') ?: '';
         $this->baseUrl = getenv('ODDS_API_BASE_URL') ?: 'https://api.the-odds-api.com/v4';
-        $this->defaultTtl = 900; // 15 minutes as defined in HU-05
+        $this->defaultTtl = 900; // 15-minute cache TTL
 
         // If ODDS_AUTO_FETCH is false, avoid triggering API calls on page reloads when cache expires
         $autoFetchEnv = getenv('ODDS_AUTO_FETCH');
@@ -30,12 +27,7 @@ class OddsApiService
     }
 
     /**
-     * Retrieve odds for a given sport and markets, checking local cache first.
-     *
-     * @param string $sportKey Sport identifier (e.g. 'americanfootball_nfl', 'soccer_mexico_ligamx')
-     * @param array $markets Betting markets (e.g. ['h2h', 'spreads', 'totals'])
-     * @param bool $forceRefresh Bypass cache and force a new external cURL call
-     * @return array Standardized response containing data, source, and cache metadata
+     * Retrieves odds for a sport and markets, reading from local cache unless forceRefresh is true.
      */
     public function getOdds(string $sportKey = 'americanfootball_nfl', array $markets = ['h2h'], bool $forceRefresh = false): array
     {
@@ -169,12 +161,7 @@ class OddsApiService
     }
 
     /**
-     * Synchronize odds data from The Odds API directly into the relational `props` table.
-     * Maps bookmakers, games (by home/away teams), and player prop markets (or game totals).
-     * Recomputes calculated_edge using EdgeCalculatorService with opposing defensive rankings.
-     *
-     * @param array $events Array of event/game odds structures from The Odds API
-     * @return array Sync metrics including updated and inserted counts
+     * Syncs event odds into `props` and recalculates Value Edge against opposing defensive rankings.
      */
     public function syncOddsToProps(array $events, ?string $sportKey = null): array
     {

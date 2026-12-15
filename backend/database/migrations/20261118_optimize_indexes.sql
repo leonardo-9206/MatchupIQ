@@ -1,8 +1,5 @@
--- =====================================================
 -- Migration: 20261118_optimize_indexes.sql
--- Description: Composite index optimization for TiDB Cloud & MySQL latency reduction (HU-15)
--- Author: Rodrigo Vazquez
--- =====================================================
+-- Description: Composite indexes for query latency optimization on props, tracker, and tactics tables
 
 USE `matchupiq_db`;
 

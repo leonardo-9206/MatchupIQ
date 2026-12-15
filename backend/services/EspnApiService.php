@@ -1,9 +1,6 @@
 <?php
 /**
- * EspnApiService
- * Consumes ESPN's public REST APIs via cURL to ingest real player profiles and recent game logs.
- * Populates `player_game_logs` with historical match performance (last 5 games) and keeps
- * `players.stat_average` aligned with empirical athlete trends.
+ * Consumes ESPN public REST APIs via cURL to ingest athlete profiles, teams, and recent 5-game logs.
  */
 
 require_once __DIR__ . '/../config/Database.php';
@@ -263,11 +260,7 @@ class EspnApiService
     }
 
     /**
-     * Fetches raw gamelog JSON from ESPN for a specific athlete.
-     *
-     * @param int $espnAthleteId Athlete ID from ESPN
-     * @param string $sportPath Path identifier (e.g. 'football/nfl', 'soccer/mex.1')
-     * @return array|null Parsed JSON response or null on network error
+     * Fetches raw gamelog JSON from ESPN for an athlete and sport path.
      */
     public function fetchGamelog(int $espnAthleteId, string $sportPath = 'football/nfl'): ?array
     {
@@ -282,13 +275,7 @@ class EspnApiService
     }
 
     /**
-     * Parses ESPN gamelog structure into standardized database records for a target stat.
-     *
-     * @param array $gamelog Raw ESPN gamelog response
-     * @param string $espnStatTarget Metric key in ESPN names array (e.g. 'passingYards')
-     * @param string $dbStatType Standardized database stat identifier (e.g. 'passing_yards')
-     * @param int $limit Maximum number of most recent games to extract (default 5)
-     * @return array Standardized log entries
+     * Parses ESPN gamelog payload into standardized game log rows for a target stat.
      */
     public function parseRecentLogs(
         array $gamelog,
@@ -352,12 +339,7 @@ class EspnApiService
     }
 
     /**
-     * Persists game logs into MySQL `player_game_logs` table for a specific player ID.
-     * Updates player stat_average with the empirical 5-game average.
-     *
-     * @param int $playerId Foreign key referencing `players`
-     * @param array $logs Array of parsed game logs
-     * @return int Count of logs stored/updated
+     * Persists parsed logs into `player_game_logs` and updates `players.stat_average`.
      */
     public function ingestLogsForPlayer(int $playerId, array $logs): int
     {
@@ -435,14 +417,7 @@ class EspnApiService
     }
 
     /**
-     * Synchronizes all 32 NFL franchises from ESPN API into MySQL `teams` table.
-     * Ensures each team exists with sport_id = 1 and a valid defensive_rank (1-32).
-     *
-     * @return array Map of [abbreviation => team_id]
-     */
-    /**
-     * Synchronizes official NFL defensive rankings from ESPN public standings API
-     * (ranking teams 1..32 by fewest average points allowed per game).
+     * Synchronizes NFL defensive rankings (1..32) from ESPN standings by points allowed per game.
      */
     public function syncDefensiveRankings(): array
     {
@@ -663,11 +638,7 @@ class EspnApiService
     }
 
     /**
-     * Synchronizes an arbitrary list of player names by looking up their ESPN identity,
-     * associating their real NFL team and position, and persisting them in MySQL `players`.
-     *
-     * @param array $names List of player names to resolve
-     * @return array Detailed sync metrics
+     * Resolves player names against ESPN rosters and persists team/position assignments in `players`.
      */
     public function syncPlayerList(array $names): array
     {
@@ -757,15 +728,8 @@ class EspnApiService
     }
 
     /**
-     * Executes end-to-end synchronization for all preset athletes:
-     * 1. Ensures player records exist in MySQL.
-     * 2. Fetches real ESPN gamelogs via cURL.
-     * 3. Parses the last 5 games.
-     * 4. Persists rows in `player_game_logs`.
-     * 5. Ensures matching `props` exist so Antonio's frontend immediately renders them.
-     *
-     * @param int $limit Number of recent games per player (default 5)
-     * @return array Ingestion summary report
+     * Runs end-to-end sync for preset athletes: ensures player records, ingests recent ESPN game logs,
+     * and ensures matching active props exist in the database.
      */
     public function syncAllPresetAthletes(int $limit = 5): array
     {

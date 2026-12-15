@@ -1,9 +1,6 @@
 <?php
 /**
- * TrackerController
- * Thin HTTP orchestrator for Bet Tracker CRUD endpoints.
- * Uses AuthMiddleware for authentication, Validator for input sanitization,
- * and delegates business logic, metrics, and BOLA enforcement to BetTrackerService.
+ * HTTP controller for Bet Tracker CRUD endpoints, delegated to BetTrackerService.
  */
 
 require_once __DIR__ . '/../services/BetTrackerService.php';
@@ -93,9 +90,7 @@ class TrackerController
     }
 
     /**
-     * Partially or fully updates an existing bet's status and/or notes (Protected against BOLA).
-     * Accepts optional `status` and optional `notes` (at least one must be provided).
-     * POST or PUT /api/tracker/update.php
+     * Partially or fully updates an existing bet owned by the current user.
      */
     public function update(): void
     {
@@ -139,7 +134,7 @@ class TrackerController
             $updatedBet = $this->trackerService->updateBet($userId, $betId, $updateFields);
 
             if (!$updatedBet) {
-                Response::error('Bet not found or access denied (BOLA protection).', 404);
+                Response::error('Bet not found.', 404);
             }
 
             Response::success('Bet updated successfully.', ['bet' => $updatedBet], 200);
@@ -150,9 +145,7 @@ class TrackerController
     }
 
     /**
-     * Deletes a bet record (Protected against BOLA).
-     * Accepts `bet_id` or `id` via JSON body or query string.
-     * POST or DELETE /api/tracker/delete.php
+     * Deletes a bet owned by the current user (`bet_id` or `id` via JSON or query string).
      */
     public function delete(): void
     {
@@ -173,7 +166,7 @@ class TrackerController
             $deleted = $this->trackerService->deleteBet($userId, (int) $betId);
 
             if (!$deleted) {
-                Response::error('Bet not found or access denied (BOLA protection).', 404);
+                Response::error('Bet not found.', 404);
             }
 
             Response::success('Bet removed successfully.', null, 200);

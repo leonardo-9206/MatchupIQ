@@ -1,8 +1,5 @@
--- =====================================================
 -- Migration: 20261105_create_player_game_logs.sql
--- Description: Add player_game_logs table for recent 5-game trends and streak hits (Section 2.12 DATA_DICTIONARY.md)
--- Author: Rodrigo Vazquez
--- =====================================================
+-- Description: Add player_game_logs table for recent 5-game trends and streak hits
 
 USE `matchupiq_db`;
 

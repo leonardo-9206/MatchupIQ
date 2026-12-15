@@ -6,12 +6,7 @@
 
 class Response
 {
-    /**
-     * Sends a JSON response and terminates script execution.
-     *
-     * @param mixed $data Payload or associative array
-     * @param int $statusCode HTTP status code (default: 200 OK)
-     */
+    /** Sends a JSON response with the given HTTP status code and terminates execution. */
     public static function json(mixed $data, int $statusCode = 200): void
     {
         http_response_code($statusCode);

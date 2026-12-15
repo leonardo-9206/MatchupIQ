@@ -1,9 +1,7 @@
 <?php
 /**
- * PropEnrichmentService
- * Handles Value Edge recalculation from real player_game_logs, real multi-bookmaker grouping
- * from database records, American odds formatting, recent 5-game trends, and Top-3 featured flagging.
- * Zero synthetic game logs, zero fabricated bookmaker offsets, zero hardcoded UI translations.
+ * Enriches player props with Value Edge analysis, real multi-bookmaker groupings,
+ * American odds formatting, recent 5-game trends, and Top-3 featured flags.
  */
 
 require_once __DIR__ . '/EdgeCalculatorService.php';
@@ -25,11 +23,7 @@ class PropEnrichmentService
     }
 
     /**
-     * Batch-enriches a collection of Prop DTOs/arrays using real DB game logs and real DB bookmaker rows.
-     * Re-sorts enriched props by calculated_edge DESC and flags is_featured = true once for the true Top 3 players.
-     *
-     * @param array<int, Prop|array> $props
-     * @return array<int, array<string, mixed>>
+     * Batch-enriches props using DB game logs and bookmaker rows, sorts by edge DESC, and flags Top 3 distinct players.
      */
     public function enrichPropsCollection(array $props): array
     {
@@ -86,13 +80,7 @@ class PropEnrichmentService
     }
 
     /**
-     * Enriches a single prop record with Edge analysis, American odds, real DB bookmaker comparisons,
-     * and real 5-game trends (empty array + null streak when no logs exist).
-     *
-     * @param Prop|array $prop
-     * @param array|null $batchLogs Pre-fetched logs indexed by [player_id][stat_type]
-     * @param array<int, Prop|array>|null $peerProps Real DB rows sharing the same player_id & bet_type
-     * @return array<string, mixed>
+     * Enriches a single prop with Edge analysis, American odds, comparative bookmaker rows, and 5-game trends.
      */
     public function enrichProp(Prop|array $prop, ?array $batchLogs = null, ?array $peerProps = null): array
     {
@@ -180,12 +168,7 @@ class PropEnrichmentService
     }
 
     /**
-     * Constructs the 5-game recent trend and hit rate strictly from real `player_game_logs`.
-     * Returns empty array and null streak_hits when no database logs exist (zero synthetic fallback).
-     *
-     * @param array $prop
-     * @param array<int, GameLog|array>|null $dbLogs
-     * @return array{recent_games: array<int, array<string, mixed>>, streak_hits: ?string}
+     * Builds the 5-game recent trend and hit rate from persisted `player_game_logs`.
      */
     private function buildRecentGamesTrend(array $prop, ?array $dbLogs = null): array
     {
@@ -234,10 +217,7 @@ class PropEnrichmentService
     }
 
     /**
-     * Groups real database bookmaker rows for the same player & bet_type without fabricating houses or offsets.
-     *
-     * @param array<int, array<string, mixed>> $peerRows
-     * @return array<int, array<string, mixed>>
+     * Groups persisted bookmaker offers for the same player and bet_type, marking the highest decimal price.
      */
     private function buildRealBookmakersOdds(array $peerRows): array
     {
