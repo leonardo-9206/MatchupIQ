@@ -1,8 +1,4 @@
-/**
- * trackerService.js
- * Asynchronous CRUD client for Bet Tracker (/api/tracker/).
- * Follows schema: bet_id, user_id, prop_id, taken_odds, stake_amount, status ('pending'|'won'|'lost'|'void'), notes, created_at.
- */
+/** CRUD client and ROI metric helpers for the Bet Tracker. */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 
@@ -153,8 +149,7 @@ export async function deleteBet(betId) {
 }
 
 /**
- * Calculate summary metrics for Bet Tracker aligned with BetTracker::getUserPerformanceMetrics() in PHP.
- * Consumes backend metrics directly when available; otherwise excludes pending bets from ROI totalStaked.
+ * Formats server-computed tracker metrics or computes them locally excluding pending stakes from ROI.
  */
 export function calculateTrackerMetrics(bets = [], backendMetrics = null) {
   if (backendMetrics && typeof backendMetrics === 'object') {

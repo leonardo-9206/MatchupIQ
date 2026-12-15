@@ -46,11 +46,7 @@ function buildZoneStats(rows) {
 }
 
 /**
- * Vertical rushing heatmap of the 5 run lanes.
- *
- * Two ways to use it:
- *   <FieldHeatmap playerId={prop.player_id} />  -> loads the data itself and reloads when playerId changes
- *   <FieldHeatmap data={zones} />               -> renders rows that the parent already loaded
+ * Vertical 5-zone field heatmap. Fetches data by playerId or renders preloaded rows via data.
  */
 export default function FieldHeatmap({ playerId = null, data = null, metric = 'success_rate' }) {
   const [activeZone, setActiveZone] = useState(null);

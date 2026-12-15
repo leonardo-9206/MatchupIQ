@@ -41,7 +41,7 @@ export default function BetTrackerView({
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-brand-cyan mb-1 font-semibold">
             <TrendingUp className="h-4 w-4" />
-            <span>Gestión y Auditoría de Apuestas (Sprint 3)</span>
+            <span>Gestión y Auditoría de Apuestas</span>
           </div>
           <h1 className="font-display text-3xl font-extrabold text-white">
             Bet Tracker Personal

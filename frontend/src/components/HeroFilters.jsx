@@ -63,9 +63,9 @@ export default function HeroFilters({
                 isLoading={isRefreshingOdds}
                 onClick={onRefreshOdds}
                 className="border-brand-cyan/40 hover:border-brand-cyan bg-[#0A1020] text-brand-cyan hover:bg-brand-cyan/15 text-xs font-mono font-bold"
-                title="Sincroniza cuotas de The Odds API y actualiza la caché local (Rol Admin)"
+                title="Sincroniza cuotas en vivo y actualiza la caché del sistema"
               >
-                <span>{isRefreshingOdds ? 'Sincronizando The Odds API...' : '⚡ Actualizar Cuotas en Vivo (Admin)'}</span>
+                <span>{isRefreshingOdds ? 'Sincronizando cuotas...' : '⚡ Actualizar Cuotas en Vivo'}</span>
               </Button>
               {refreshSuccessMsg && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-mono text-edge-positive animate-fade-in">

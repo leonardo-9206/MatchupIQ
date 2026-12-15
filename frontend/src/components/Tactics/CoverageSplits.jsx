@@ -12,10 +12,7 @@ const ADVANTAGE_STYLES = {
   UNFAVORABLE: 'border-[#FF3B30]/40 bg-rose-500/10 text-[#FF3B30]',
 };
 
-/**
- * Man vs Zone breakdown for a receiver (data from GET /api/tactics/coverage.php).
- *   <CoverageSplits playerId={prop.player_id} />
- */
+/** Man vs Zone coverage breakdown for a player. */
 export default function CoverageSplits({ playerId }) {
   const { splits = [], summary, source, loading } = usePlayerCoverage(playerId);
 
@@ -41,7 +38,7 @@ export default function CoverageSplits({ playerId }) {
     <div className={`space-y-5 ${loading ? 'opacity-60' : ''}`}>
       <SourceBadge source={source} />
 
-      {/* HU-11: Tactical Matchup Projection & Edge Boost Summary */}
+      {/* Tactical matchup projection and edge boost summary */}
       {hasProjectionMetrics && (
         <div
           data-testid="coverage-projection-summary"

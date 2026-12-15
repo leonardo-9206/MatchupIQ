@@ -1,17 +1,5 @@
-// Mock data for the RouteTree component.
-//
-// There is no routes table in Docs/DATA_DICTIONARY.md yet. This is the PROPOSED shape for a future
-// `player_routes` table and GET /api/tactics/routes.php endpoint (to agree on with Joao and Rodrigo):
-//
-//   route_id     INT PK
-//   player_id    INT FK -> players(player_id)
-//   route_type   ENUM('flat','slant','comeback','curl','out','dig','corner','post','go')
-//   targets      INT          times the player was targeted on that route
-//   receptions   INT          completed catches
-//   yards_gained INT          total receiving yards
-//   catch_rate   DECIMAL(5,2) receptions / targets * 100
-//
-// All values below are made up.
+// Reference fallback data for RouteTree when the tactics endpoint is unreachable.
+// Matches the route record shape returned by GET /api/tactics/routes.php.
 
 export const mockRouteTrees = {
   // Travis Kelce

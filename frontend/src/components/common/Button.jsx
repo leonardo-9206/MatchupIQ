@@ -2,12 +2,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 
 /**
- * Atomic Button component
- * @param {('primary'|'secondary'|'danger'|'ghost'|'accent')} variant
- * @param {('sm'|'md'|'lg')} size
- * @param {boolean} isLoading
- * @param {React.ReactNode} icon - Left icon optional
- * @param {React.ReactNode} children
+ * Reusable button component with variant styles, sizing, optional icon, and loading state.
  */
 export default function Button({
   children,

@@ -48,7 +48,7 @@ describe('CoverageSplits', () => {
     expect(screen.getByText('Datos en vivo')).toBeInTheDocument();
   });
 
-  it('displays HU-11 matchup projection metrics when provided in backend summary', async () => {
+  it('displays matchup projection metrics when provided in backend summary', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({

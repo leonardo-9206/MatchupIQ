@@ -4,10 +4,8 @@ import { heatColor, normalize } from '../FieldHeatmap/heatScale.js';
 import { usePlayerRouteTree } from '../../hooks/useTacticsData.js';
 import { SourceBadge, HeatLegend, TacticsPlaceholder } from './TacticsUI.jsx';
 
-// Classic route tree, drawn for a receiver lined up on the right side of the formation.
-// Each route is a list of [dx, dy] points in yards from where the receiver starts:
-// dx > 0 breaks toward the sideline (outside), dx < 0 toward the middle (inside); dy is depth upfield.
-// `labelAt` is placed by hand so the names don't overlap where several routes share the stem.
+// Route geometry in yards [dx, dy] relative to a right-aligned receiver (dx > 0 outside, dy upfield).
+// Manual label coordinates prevent overlaps along shared stems.
 export const ROUTES = {
   flat: { label: 'Flat', points: [[0, 0], [2, 1.5], [9, 3]], labelAt: [11.5, 3.5] },
   slant: { label: 'Slant', points: [[0, 0], [0, 3], [-7, 10]], labelAt: [-8.5, 8.5] },
@@ -43,10 +41,7 @@ const toSvg = ([dx, dy]) => [START_X + dx * YARD, LOS_Y - dy * YARD];
 const toSvgPoints = (points) => points.map((p) => toSvg(p).join(',')).join(' ');
 
 /**
- * Interactive route tree of a receiver.
- *   <RouteTree playerId={prop.player_id} />   -> loads its own data
- *   <RouteTree data={routes} />                -> renders rows loaded by the parent
- * Line color = selected metric (cold to hot), line width = share of the player's targets.
+ * Interactive receiver route tree. Color encodes the active metric; stroke width encodes target share.
  */
 export default function RouteTree({ playerId = null, data = null, metric = 'catch_rate' }) {
   const [activeRoute, setActiveRoute] = useState(null);

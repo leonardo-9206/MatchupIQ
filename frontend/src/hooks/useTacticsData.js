@@ -4,9 +4,8 @@ import { getPlayerCoverage, getPlayerRouteTree } from '../services/tacticsServic
 const IDLE = { player: null, summary: null, source: null, loading: false };
 
 /**
- * Generic loader for the tactics endpoints: calls `loader(playerId)` every time playerId changes.
- * Passing null/undefined as playerId skips the request.
- * The returned object is whatever the loader resolved (zones / splits / routes...) plus `loading`.
+ * Generic tactical data loader triggered whenever playerId changes.
+ * Passing null or undefined skips the request.
  */
 export default function useTacticsData(loader, playerId) {
   const [state, setState] = useState(playerId == null ? IDLE : { ...IDLE, loading: true });
