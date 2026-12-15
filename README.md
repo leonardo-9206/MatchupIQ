@@ -122,7 +122,7 @@ composer install
 composer run test:coverage
 php tests/check_coverage.php coverage/clover.xml 90
 ```
-* **Resultado verificado:** `20/20` pruebas (`312` assertions), **`92.45%` de cobertura de líneas** (`2583/2794` líneas en CI con PCOV) sobre `models/`, `repositories/`, `services/`, `middlewares/` y `controllers/`.
+* **Resultado verificado:** `20/20` pruebas (`315` assertions), **`93.52%` de cobertura de líneas** (`2613/2794` líneas en CI con PCOV; `82.11%` métodos) sobre `models/`, `repositories/`, `services/`, `middlewares/` y `controllers/`.
 
 ### Backend — Suite de Integración HTTP (contra MySQL + API local)
 ```bash
@@ -138,4 +138,4 @@ php backend/tests/run_tests.php http://127.0.0.1:8000
 * **Rodrigo Vázquez Zúñiga** (ID: 549632) — *Database & External API Integration Architect*
 * **Carlos Antonio Villaseñor García** (ID: 441641) — *Lead Frontend & UI/UX Architect*
 * **Diego Joao Sánchez López** (ID: 341105) — *Data Modeling & NFL Analytics Engine Architect*
-* **Joshua Alejandro Bravo Gonzáles** (ID: 549795) — *Data Visualization & Interactive Heatmaps Engineer*
+* **Joshua Alejandro Bravo González** (ID: 549795) — *Data Visualization & Interactive Heatmaps Engineer*
