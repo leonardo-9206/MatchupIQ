@@ -38,16 +38,16 @@ describe('TacticalHeatmapModal', () => {
   it('shows the three tactical views for a RB, starting on the heatmap', () => {
     openFor(3);
 
-    expect(tabs()).toEqual(['Rushing Heatmap', 'Route Tree', 'Man vs Zone']);
-    expect(screen.getByRole('tab', { name: 'Rushing Heatmap' })).toHaveAttribute('aria-selected', 'true');
+    expect(tabs()).toEqual(['Mapa de Acarreos', 'Árbol de Rutas', 'Personal vs Zona']);
+    expect(screen.getByRole('tab', { name: 'Mapa de Acarreos' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('heatmap of 3')).toBeInTheDocument();
-    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('RB: Rushing + Passing Maps');
+    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('RB: Mapas de Acarreo y Pase');
   });
 
   it('passes the selected athlete to the view of the clicked tab', () => {
     openFor(3);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Man vs Zone' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Personal vs Zona' }));
 
     expect(screen.getByText('coverage of 3')).toBeInTheDocument();
   });
@@ -55,9 +55,9 @@ describe('TacticalHeatmapModal', () => {
   it('shows route tree, receiving zones and coverage views for a TE', () => {
     openFor(2);
 
-    expect(tabs()).toEqual(['Route Tree', 'Receiving Zones', 'Man vs Zone']);
-    expect(screen.getByRole('tab', { name: 'Receiving Zones' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('TE: Route Tree & Receiving Zones');
+    expect(tabs()).toEqual(['Árbol de Rutas', 'Zonas de Recepción', 'Personal vs Zona']);
+    expect(screen.getByRole('tab', { name: 'Zonas de Recepción' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('TE: Árbol de Rutas y Zonas de Recepción');
   });
 
   it('keeps a newly synced WR selected instead of falling back to another player', () => {
@@ -65,15 +65,15 @@ describe('TacticalHeatmapModal', () => {
 
     expect(screen.getByLabelText('Atleta Seleccionado')).toHaveValue('31');
     expect(screen.getByRole('option', { name: 'A.J. Brown (NE · WR)' }).selected).toBe(true);
-    expect(tabs()).toEqual(['Route Tree', 'Receiving Zones', 'Man vs Zone']);
+    expect(tabs()).toEqual(['Árbol de Rutas', 'Zonas de Recepción', 'Personal vs Zona']);
     expect(screen.getByText('heatmap of 31')).toBeInTheDocument();
-    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('WR: Route Tree & Receiving Zones');
+    expect(screen.getByTestId('position-scope-badge')).toHaveTextContent('WR: Árbol de Rutas y Zonas de Recepción');
   });
 
   it('only offers the rushing heatmap for a QB', () => {
     openFor(8);
 
-    expect(tabs()).toEqual(['Rushing Heatmap']);
+    expect(tabs()).toEqual(['Mapa de Acarreos']);
   });
 
   it('shows a clean message for positions without tactical maps', () => {
@@ -88,8 +88,8 @@ describe('TacticalHeatmapModal', () => {
 
     fireEvent.change(screen.getByLabelText('Atleta Seleccionado'), { target: { value: '31' } });
 
-    expect(tabs()).toEqual(['Route Tree', 'Receiving Zones', 'Man vs Zone']);
-    expect(screen.getByRole('tab', { name: 'Receiving Zones' })).toHaveAttribute('aria-selected', 'true');
+    expect(tabs()).toEqual(['Árbol de Rutas', 'Zonas de Recepción', 'Personal vs Zona']);
+    expect(screen.getByRole('tab', { name: 'Zonas de Recepción' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('follows the athlete of the card that opened it', () => {
@@ -103,7 +103,7 @@ describe('TacticalHeatmapModal', () => {
   it('still shows an athlete that is not in the roster yet', () => {
     openFor(99);
 
-    expect(screen.getByRole('option', { name: 'Player #99 (— · ?)' }).selected).toBe(true);
+    expect(screen.getByRole('option', { name: 'Jugador #99 (— · ?)' }).selected).toBe(true);
     expect(screen.getByText('No hay mapas tácticos para la posición de este atleta.')).toBeInTheDocument();
   });
 

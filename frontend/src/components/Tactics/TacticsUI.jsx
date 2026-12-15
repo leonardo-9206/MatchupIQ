@@ -36,7 +36,7 @@ export function HeatLegend({ label, min, max }) {
 export function TacticsPlaceholder({ loading }) {
   return (
     <p className="py-16 text-center text-sm text-slate-400">
-      {loading ? 'Loading tactical data…' : 'No tactical data for this player.'}
+      {loading ? 'Cargando datos tácticos…' : 'No hay datos tácticos para este jugador.'}
     </p>
   );
 }

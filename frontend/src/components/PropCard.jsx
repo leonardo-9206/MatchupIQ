@@ -33,7 +33,7 @@ export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
           {isPositiveEdge && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-edge-positive">
               <span className="h-1.5 w-1.5 rounded-full bg-edge-positive animate-pulse" />
-              +{prop.calculated_edge}% EDGE
+              +{prop.calculated_edge}% VENTAJA
             </span>
           )}
         </div>
@@ -49,7 +49,7 @@ export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            {prop.team_name} • Rival Def Rank #{prop.opponent_rank}
+            {prop.team_name} • Defensa Rival #{prop.opponent_rank}
           </p>
         </div>
 
@@ -62,7 +62,7 @@ export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
           
           <div className="flex items-baseline justify-between">
             <div>
-              <span className="text-xs font-semibold uppercase text-brand-cyan">Línea OVER:</span>
+              <span className="text-xs font-semibold uppercase text-brand-cyan">Línea ALTA:</span>
               <span className="ml-2 font-mono text-2xl font-black text-white tracking-tight">
                 {prop.line_over}
               </span>
@@ -109,7 +109,7 @@ export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
           onClick={() => onOpenStats(prop)}
           className="flex-1 justify-center"
         >
-          <span>Stats & Odds</span>
+          <span>Estadísticas y Momios</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
         </Button>
 

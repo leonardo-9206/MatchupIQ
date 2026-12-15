@@ -30,13 +30,13 @@ test.describe('Tactical modal', () => {
     await openTacticalMap(page, 'Isiah Pacheco');
 
     const dialog = modal(page);
-    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('RB: Rushing + Passing Maps');
+    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('RB: Mapas de Acarreo y Pase');
     await expect(dialog.getByLabel('Atleta Seleccionado')).toHaveValue('3');
-    expect(await tabNames(page)).toEqual(['Rushing Heatmap', 'Route Tree', 'Man vs Zone']);
-    await expect(dialog.getByRole('tab', { name: 'Rushing Heatmap' })).toHaveAttribute('aria-selected', 'true');
+    expect(await tabNames(page)).toEqual(['Mapa de Acarreos', 'Árbol de Rutas', 'Personal vs Zona']);
+    await expect(dialog.getByRole('tab', { name: 'Mapa de Acarreos' })).toHaveAttribute('aria-selected', 'true');
 
     // 5 run lanes drawn on the field, with reference data when the tactics API is offline
-    await expect(dialog.getByRole('button', { name: /^(Left|Right) (End|Tackle):|^Middle:/ })).toHaveCount(5);
+    await expect(dialog.getByRole('button', { name: /^(Extremo|Tackle) (Izquierdo|Derecho):|^Centro:/ })).toHaveCount(5);
     await expect(dialog.getByText('Datos de referencia')).toBeVisible();
   });
 
@@ -44,12 +44,12 @@ test.describe('Tactical modal', () => {
     await openTacticalMap(page, 'Isiah Pacheco');
     const dialog = modal(page);
 
-    await dialog.getByRole('button', { name: 'Middle: Attempts 68' }).hover();
-    await expect(dialog.getByText('Middle', { exact: true }).first()).toBeVisible();
+    await dialog.getByRole('button', { name: 'Centro: Intentos 68' }).hover();
+    await expect(dialog.getByText('Centro', { exact: true }).first()).toBeVisible();
     await expect(dialog.getByRole('definition').filter({ hasText: '310' })).toBeVisible();
 
-    await dialog.getByRole('button', { name: 'Yards', exact: true }).click();
-    await expect(dialog.getByRole('button', { name: 'Middle: Yards 310' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Yardas', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Centro: Yardas 310' })).toBeVisible();
   });
 
   test('uses live data when the tactics API answers', async ({ page, backend }) => {
@@ -59,7 +59,7 @@ test.describe('Tactical modal', () => {
     const dialog = modal(page);
 
     await expect(dialog.getByText('Datos en vivo')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Middle: Attempts 99' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Centro: Intentos 99' })).toBeVisible();
   });
 
   test('shows an empty state instead of mock numbers when the API has no data for the athlete', async ({ page, backend }) => {
@@ -67,27 +67,27 @@ test.describe('Tactical modal', () => {
 
     await openTacticalMap(page, 'Isiah Pacheco');
 
-    await expect(modal(page).getByText('No tactical data for this player.')).toBeVisible();
+    await expect(modal(page).getByText('No hay datos tácticos para este jugador.')).toBeVisible();
   });
 
   test('gives a TE the route tree, receiving zones and coverage tabs', async ({ page }) => {
     await openTacticalMap(page, 'Travis Kelce');
     const dialog = modal(page);
 
-    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('TE: Route Tree & Receiving Zones');
-    expect(await tabNames(page)).toEqual(['Route Tree', 'Receiving Zones', 'Man vs Zone']);
+    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('TE: Árbol de Rutas y Zonas de Recepción');
+    expect(await tabNames(page)).toEqual(['Árbol de Rutas', 'Zonas de Recepción', 'Personal vs Zona']);
 
     // Route tree: one interactive line per route, hover dims the rest
-    await dialog.getByRole('tab', { name: 'Route Tree' }).click();
+    await dialog.getByRole('tab', { name: 'Árbol de Rutas' }).click();
     await expect(dialog.locator('[data-testid^="route-"]')).toHaveCount(9);
     await hoverRoute(page, dialog, 'dig');
     await expect(dialog.getByTestId('route-go')).toHaveAttribute('opacity', '0.25');
     await expect(dialog.getByRole('definition').filter({ hasText: '158' })).toBeVisible();
 
     // Man vs Zone: both schemes, with the best one highlighted
-    await dialog.getByRole('tab', { name: 'Man vs Zone' }).click();
+    await dialog.getByRole('tab', { name: 'Personal vs Zona' }).click();
     await expect(dialog.getByTestId('coverage-man')).toContainText('74.3%');
-    await expect(dialog.getByTestId('coverage-zone')).toContainText('Best matchup');
+    await expect(dialog.getByTestId('coverage-zone')).toContainText('Mejor emparejamiento');
   });
 
   test('updates the tabs when switching from a RB to a TE inside the modal', async ({ page }) => {
@@ -96,15 +96,15 @@ test.describe('Tactical modal', () => {
 
     await dialog.getByLabel('Atleta Seleccionado').selectOption({ label: 'Travis Kelce (KC · TE)' });
 
-    expect(await tabNames(page)).toEqual(['Route Tree', 'Receiving Zones', 'Man vs Zone']);
-    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('TE: Route Tree & Receiving Zones');
+    expect(await tabNames(page)).toEqual(['Árbol de Rutas', 'Zonas de Recepción', 'Personal vs Zona']);
+    await expect(dialog.getByTestId('position-scope-badge')).toHaveText('TE: Árbol de Rutas y Zonas de Recepción');
   });
 
   test('only offers the rushing map to a QB', async ({ page }) => {
     await openTacticalMap(page, 'Patrick Mahomes');
 
-    expect(await tabNames(page)).toEqual(['Rushing Heatmap']);
-    await expect(modal(page).getByTestId('position-scope-badge')).toHaveText('QB: Designed Runs Map');
+    expect(await tabNames(page)).toEqual(['Mapa de Acarreos']);
+    await expect(modal(page).getByTestId('position-scope-badge')).toHaveText('QB: Mapa de Acarreos Diseñados');
   });
 
   test('closes with the close button', async ({ page }) => {

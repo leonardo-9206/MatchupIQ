@@ -171,7 +171,8 @@ final class ServicesTest extends TestCase
         $props = $propRepo->getAll(null, 50);
         $enriched = $service->enrichPropsCollection($props);
 
-        $this->assertCount(4, $enriched);
+        // 4 raw DB rows consolidate into 3 unique (player_id, bet_type) markets (Mahomes has 2 bookmakers merged into 1 row)
+        $this->assertCount(3, $enriched);
         // Sorted descending by calculated_edge
         $this->assertGreaterThanOrEqual($enriched[1]['calculated_edge'], $enriched[0]['calculated_edge']);
 

@@ -59,7 +59,7 @@ export default function BetCard({ bet, onUpdateStatus, onUpdateNotes, onDeleteBe
           <div className="text-xs text-slate-300 font-mono flex flex-wrap items-center gap-2">
             <span className="text-brand-cyan">{betLabel}</span>
             {Number(bet.line_over) > 0 && <span>• Línea: <strong>{bet.line_over}</strong></span>}
-            <span>• Book: <strong className="text-slate-200">{bet.bookmaker_name}</strong></span>
+            <span>• Casa: <strong className="text-slate-200">{bet.bookmaker_name}</strong></span>
             <span className="text-slate-500">({bet.created_at})</span>
           </div>
         </div>

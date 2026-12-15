@@ -117,14 +117,14 @@ export default function PlayerModal({ isOpen, onClose, player = null, teams = []
                 className="w-full rounded-xl border border-slate-700 bg-surface-1 p-2.5 text-xs sm:text-sm font-mono text-white focus:border-brand-cyan focus:outline-none"
               >
                 <optgroup label="NFL">
-                  <option value="QB">QB (Quarterback)</option>
-                  <option value="RB">RB (Running Back)</option>
-                  <option value="WR">WR (Wide Receiver)</option>
-                  <option value="TE">TE (Tight End)</option>
-                  <option value="K">K (Kicker)</option>
+                  <option value="QB">QB (Mariscal de Campo)</option>
+                  <option value="RB">RB (Corredor)</option>
+                  <option value="WR">WR (Receptor Abierto)</option>
+                  <option value="TE">TE (Ala Cerrada)</option>
+                  <option value="K">K (Pateador)</option>
                 </optgroup>
                 <optgroup label="Liga MX">
-                  <option value="ST">ST (Striker / Delantero)</option>
+                  <option value="ST">ST (Delantero Centro)</option>
                   <option value="DEL">DEL (Delantero)</option>
                   <option value="MED">MED (Mediocampista)</option>
                   <option value="DEF">DEF (Defensa)</option>

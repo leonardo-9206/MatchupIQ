@@ -158,9 +158,9 @@ describe('App integration flows', () => {
     expect(screen.getAllByText('Isiah Pacheco').length).toBeGreaterThan(0);
 
     // Open StatsDrawer and try to add bet unauthenticated -> opens Login modal
-    fireEvent.click(screen.getByRole('button', { name: /Stats & Odds/i }));
-    expect(screen.getByText('Agregar a mi Bet Tracker')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Agregar a mi Bet Tracker/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Estadísticas y Momios/i }));
+    expect(screen.getByText('Agregar a Mis Apuestas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Agregar a Mis Apuestas/i }));
     expect(screen.getByRole('heading', { name: 'Iniciar Sesión' })).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Cerrar ventana de autenticación'));
 
@@ -170,8 +170,8 @@ describe('App integration flows', () => {
     fireEvent.click(screen.getByLabelText('Cerrar mapa táctico'));
 
     // Bet Tracker tab unauthenticated shows login & register triggers
-    fireEvent.click(screen.getByRole('button', { name: /Bet Tracker/i }));
-    expect(screen.getByText('Inicia sesión para acceder a tu Bet Tracker')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Mis Apuestas/i }));
+    expect(screen.getByText('Inicia sesión para acceder a Mis Apuestas')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Crear Cuenta' }));
     expect(screen.getByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Cerrar ventana de autenticación'));
@@ -212,8 +212,8 @@ describe('App integration flows', () => {
     expect(await screen.findByText('Cuotas actualizadas OK')).toBeInTheDocument();
 
     // Open Bet Tracker and exercise CRUD
-    fireEvent.click(screen.getByRole('button', { name: /Bet Tracker/i }));
-    expect(await screen.findByText('Bet Tracker Personal')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Mis Apuestas/i }));
+    expect(await screen.findByText('Seguimiento Personal de Apuestas')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Nueva Apuesta' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar en Tracker' }));
@@ -231,7 +231,7 @@ describe('App integration flows', () => {
     await waitFor(() => expect(deleteBet).toHaveBeenCalledWith(99));
 
     // Switch to Admin Panel, then logout -> redirects back to Dashboard
-    fireEvent.click(screen.getByRole('button', { name: /Admin Panel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Panel Admin/i }));
     expect(await screen.findByText('Panel de Administración de Catálogos')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Cerrar Sesión'));

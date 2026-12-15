@@ -73,11 +73,11 @@ describe('FeaturedPropsGrid & PropCard', () => {
     );
 
     expect(screen.getByText('Patrick Mahomes')).toBeInTheDocument();
-    expect(screen.getByText('+12.5% EDGE')).toBeInTheDocument();
+    expect(screen.getByText('+12.5% VENTAJA')).toBeInTheDocument();
     expect(screen.getByText('Yardas por Pase')).toBeInTheDocument();
     expect(screen.getByText(/Cubierto en 4\/5/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Stats & Odds/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Estadísticas y Momios/i }));
     expect(onOpenStats).toHaveBeenCalledWith(sampleNflProp);
 
     fireEvent.click(screen.getByRole('button', { name: /Mapa Táctico/i }));

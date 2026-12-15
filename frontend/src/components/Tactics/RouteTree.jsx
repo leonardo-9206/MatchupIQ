@@ -19,9 +19,9 @@ export const ROUTES = {
 };
 
 export const ROUTE_METRICS = {
-  catch_rate: { label: 'Catch %', format: (v) => `${v.toFixed(1)}%` },
-  targets: { label: 'Targets', format: (v) => v },
-  yards_per_target: { label: 'Yds / Tgt', format: (v) => v.toFixed(1) },
+  catch_rate: { label: 'Recepción %', format: (v) => `${v.toFixed(1)}%` },
+  targets: { label: 'Objetivos', format: (v) => v },
+  yards_per_target: { label: 'Yds / Obj', format: (v) => v.toFixed(1) },
 };
 
 // Receiver alignment: slot on the right, 15 yards from the sideline (field is 53.3 yd wide)
@@ -136,7 +136,7 @@ export default function RouteTree({ playerId = null, data = null, metric = 'catc
         {!data && <SourceBadge source={fetched.source} />}
 
         <HeatLegend
-          label={`${ROUTE_METRICS[metric].label} · width = target share`}
+          label={`${ROUTE_METRICS[metric].label} · grosor = cuota de pases`}
           min={ROUTE_METRICS[metric].format(min)}
           max={ROUTE_METRICS[metric].format(max)}
         />
@@ -146,14 +146,14 @@ export default function RouteTree({ playerId = null, data = null, metric = 'catc
             <>
               <p className="text-sm font-semibold text-[#00D2FF]">{ROUTES[active.route_type].label}</p>
               <dl className="mt-2 grid grid-cols-4 gap-2 text-center text-sm">
-                <div><dt className="text-xs text-slate-400">Tgt</dt><dd>{active.targets}</dd></div>
-                <div><dt className="text-xs text-slate-400">Rec</dt><dd>{active.receptions}</dd></div>
+                <div><dt className="text-xs text-slate-400">Obj.</dt><dd>{active.targets}</dd></div>
+                <div><dt className="text-xs text-slate-400">Rec.</dt><dd>{active.receptions}</dd></div>
                 <div><dt className="text-xs text-slate-400">Yds</dt><dd>{active.yards_gained}</dd></div>
-                <div><dt className="text-xs text-slate-400">Catch</dt><dd>{active.catch_rate.toFixed(1)}%</dd></div>
+                <div><dt className="text-xs text-slate-400">Recep.</dt><dd>{active.catch_rate.toFixed(1)}%</dd></div>
               </dl>
             </>
           ) : (
-            <p className="text-sm text-slate-400">Hover or tab through a route to see its breakdown.</p>
+            <p className="text-sm text-slate-400">Pasa el cursor o navega con teclado sobre una ruta para ver su desglose.</p>
           )}
         </div>
       </div>

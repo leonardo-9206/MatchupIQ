@@ -42,14 +42,14 @@ export default function PropsTableList({ props, onOpenStats, searchQuery, select
               {/* Table Header */}
               <thead className="border-b border-slate-800 bg-[#070B16] font-mono text-[11px] uppercase tracking-wider text-slate-400">
                 <tr>
-                  <th scope="col" className="px-4 py-3.5 sm:px-6">Jugador & Partido</th>
+                  <th scope="col" className="px-4 py-3.5 sm:px-6">Jugador y Partido</th>
                   <th scope="col" className="px-4 py-3.5">Mercado</th>
                   <th scope="col" className="px-4 py-3.5 text-center">Línea Base</th>
                   <th scope="col" className="px-3 py-3.5 text-center text-[#53d337]">DraftKings</th>
                   <th scope="col" className="px-3 py-3.5 text-center text-[#1493ff]">FanDuel</th>
                   <th scope="col" className="px-3 py-3.5 text-center text-[#c3a25b]">BetMGM</th>
                   <th scope="col" className="px-3 py-3.5 text-center text-[#257551]">Caesars</th>
-                  <th scope="col" className="px-4 py-3.5 text-center">Edge</th>
+                  <th scope="col" className="px-4 py-3.5 text-center">Ventaja</th>
                   <th scope="col" className="px-4 py-3.5 text-right sm:px-6">Acción</th>
                 </tr>
               </thead>

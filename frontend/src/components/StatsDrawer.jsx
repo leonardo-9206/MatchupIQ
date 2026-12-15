@@ -31,7 +31,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="rounded-md border border-brand-cyan/40 bg-brand-cyan/15 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-cyan">
-                  {prop.sport_name} • ANALYTICS
+                  {prop.sport_name} • ANÁLISIS
                 </span>
                 <span className="font-mono text-xs text-slate-400">ID: #{prop.prop_id}</span>
               </div>
@@ -75,7 +75,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                     prop.calculated_edge >= 0 ? 'text-edge-positive' : 'text-rose-400'
                   }`}
                 >
-                  {prop.calculated_edge > 0 ? `+${prop.calculated_edge}%` : `${prop.calculated_edge}%`} EDGE {prop.calculated_edge >= 0 ? '(+EV)' : '(-EV)'}
+                  {prop.calculated_edge > 0 ? `+${prop.calculated_edge}%` : `${prop.calculated_edge}%`} VENTAJA {prop.calculated_edge >= 0 ? '(+EV)' : '(-EV)'}
                 </span>
               </div>
               <div className="text-right">
@@ -97,7 +97,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                       Mapa Táctico del Campo NFL
                     </h4>
                     <p className="text-xs text-slate-400">
-                      Desglose de zonas, rutas y rendimiento Man vs Zone
+                      Desglose de zonas, rutas y coberturas Personal vs Zona
                     </p>
                   </div>
                   <Button
@@ -106,7 +106,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                     icon={Flame}
                     onClick={() => onOpenHeatmap(prop.player_id)}
                   >
-                    Ver Heatmap
+                    Ver Mapa Táctico
                   </Button>
                 </div>
               </div>
@@ -118,7 +118,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-200">
                   Momios en Estados Unidos
                 </h3>
-                <span className="text-[10px] text-slate-400 font-mono">Línea OVER</span>
+                <span className="text-[10px] text-slate-400 font-mono">Línea ALTA</span>
               </div>
 
               {bookmakersOdds.length > 0 ? (
@@ -155,7 +155,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
               onClick={() => onAddBet(prop)}
               className="w-full justify-center"
             >
-              <span>Agregar a mi Bet Tracker</span>
+              <span>Agregar a Mis Apuestas</span>
             </Button>
             <p className="text-center text-[10px] text-slate-500 mt-2 font-mono">
               Registra cuota {displayOdds}{prop.best_bookmaker ? ` con ${prop.best_bookmaker}` : ''}

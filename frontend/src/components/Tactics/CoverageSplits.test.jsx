@@ -19,8 +19,8 @@ describe('CoverageSplits', () => {
     render(<CoverageSplits playerId={2} />);
 
     const zone = await screen.findByTestId('coverage-zone');
-    expect(within(zone).getByText('Best matchup')).toBeInTheDocument();
-    expect(within(screen.getByTestId('coverage-man')).queryByText('Best matchup')).not.toBeInTheDocument();
+    expect(within(zone).getByText('Mejor emparejamiento')).toBeInTheDocument();
+    expect(within(screen.getByTestId('coverage-man')).queryByText('Mejor emparejamiento')).not.toBeInTheDocument();
   });
 
   it('trusts preferred_scheme from the backend summary', async () => {
@@ -44,7 +44,7 @@ describe('CoverageSplits', () => {
     render(<CoverageSplits playerId={7} />);
 
     const man = await screen.findByTestId('coverage-man');
-    expect(within(man).getByText('Best matchup')).toBeInTheDocument();
+    expect(within(man).getByText('Mejor emparejamiento')).toBeInTheDocument();
     expect(screen.getByText('Datos en vivo')).toBeInTheDocument();
   });
 
@@ -84,6 +84,6 @@ describe('CoverageSplits', () => {
     offline();
     render(<CoverageSplits playerId={999} />);
 
-    expect(await screen.findByText('No tactical data for this player.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay datos tácticos para este jugador.')).toBeInTheDocument();
   });
 });

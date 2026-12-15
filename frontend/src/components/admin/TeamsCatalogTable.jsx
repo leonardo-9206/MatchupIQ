@@ -13,9 +13,9 @@ export default function TeamsCatalogTable({ teams = [], onEditTeam, onDeleteTeam
             <tr>
               <th className="px-5 py-3.5">ID</th>
               <th className="px-5 py-3.5">Nombre del Club</th>
-              <th className="px-4 py-3.5">Ticker</th>
+              <th className="px-4 py-3.5">Siglas</th>
               <th className="px-4 py-3.5">Liga</th>
-              <th className="px-4 py-3.5">Defensive Rank</th>
+              <th className="px-4 py-3.5">Ranking Defensivo</th>
               <th className="px-5 py-3.5 text-right">Acciones</th>
             </tr>
           </thead>
@@ -49,7 +49,7 @@ export default function TeamsCatalogTable({ teams = [], onEditTeam, onDeleteTeam
                   </td>
                   <td className="px-4 py-3.5 font-mono">
                     <span className="rounded bg-surface-1 border border-slate-800 px-2 py-0.5 text-slate-300 font-semibold">
-                      Rank #{team.defensive_rank}
+                      Ranking #{team.defensive_rank}
                     </span>
                   </td>
                   <td className="px-5 py-3.5 text-right space-x-1">

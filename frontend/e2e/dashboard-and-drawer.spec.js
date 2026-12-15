@@ -30,10 +30,10 @@ test.describe('Dashboard, filters, and StatsDrawer', () => {
     await expect(propCard(page, 'Travis Kelce')).toHaveCount(0);
 
     // Open StatsDrawer and verify comparative odds, recent games, and close button
-    await propCard(page, 'Patrick Mahomes').getByRole('button', { name: /Stats & Odds/i }).click();
+    await propCard(page, 'Patrick Mahomes').getByRole('button', { name: /Estadísticas y Momios/i }).click();
     await expect(page.getByText('Momios en Estados Unidos')).toBeVisible();
     await expect(page.getByText('★ Mejor Precio del Mercado')).toBeVisible();
-    await expect(page.getByText('310 ✓ OVER')).toBeVisible();
+    await expect(page.getByText('310 ✓ SUPERÓ')).toBeVisible();
 
     await page.getByRole('button', { name: 'Cerrar panel de estadísticas' }).click();
     await expect(page.getByText('Momios en Estados Unidos')).toBeHidden();

@@ -33,11 +33,11 @@ export default function Navbar({
               </span>
               <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-edge-positive sm:inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-edge-positive animate-pulse" />
-                VALUE EDGE
+                VENTAJA +EV
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-sans hidden sm:block">
-              NFL & Liga MX • US Sportsbooks Comparison
+              NFL y Liga MX • Comparador de Casas de Apuestas
             </p>
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function Navbar({
             icon={Activity}
             onClick={() => onSelectTab('dashboard')}
           >
-            <span>Dashboard</span>
+            <span>Inicio</span>
           </Button>
 
           <Button
@@ -70,7 +70,7 @@ export default function Navbar({
             onClick={() => onSelectTab('tracker')}
             className="relative"
           >
-            <span>Bet Tracker</span>
+            <span>Mis Apuestas</span>
             {trackerBetsCount > 0 && (
               <span className="ml-1 rounded-full bg-emerald-500/20 text-edge-positive px-1.5 py-0.2 text-[10px] font-mono font-bold">
                 {trackerBetsCount}
@@ -87,7 +87,7 @@ export default function Navbar({
               onClick={() => onSelectTab('admin')}
               className="border border-brand-cyan/30 text-brand-cyan"
             >
-              <span>Admin Panel</span>
+              <span>Panel Admin</span>
             </Button>
           )}
         </nav>
@@ -96,7 +96,7 @@ export default function Navbar({
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-800 bg-surface-1 px-3 py-1 text-xs font-mono text-slate-400">
             <span className="h-2 w-2 rounded-full bg-edge-positive" />
-            <span>US Odds Live</span>
+            <span>Momios en Vivo</span>
           </div>
 
           {currentUser ? (
