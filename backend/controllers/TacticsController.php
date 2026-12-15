@@ -38,19 +38,19 @@ class TacticsController
      */
     public function heatmap(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
         }
 
         try {
-            $player = $this->playerRepository->findById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $zones = $this->heatmapRepository->getZonesByPlayerId($playerId);
+            $zones = $this->heatmapRepository->getZonesByPlayerId((int) $playerId);
             $breakdown = $this->heatmapEngine->buildHeatmapBreakdown($player, $zones);
 
             if (empty($breakdown['zones'])) {
@@ -58,6 +58,8 @@ class TacticsController
             }
 
             Response::success('Player heatmap data retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Heatmap Error: ' . $e->getMessage());
             Response::error('Failed to retrieve player heatmap data.', 500);
@@ -71,7 +73,7 @@ class TacticsController
      */
     public function coverage(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
@@ -91,12 +93,12 @@ class TacticsController
         }
 
         try {
-            $player = $this->playerRepository->findById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $splits = $this->coverageRepository->getSplitsByPlayerId($playerId);
+            $splits = $this->coverageRepository->getSplitsByPlayerId((int) $playerId);
             $breakdown = $this->coverageService->buildCoverageBreakdown($player, $splits, $opponentZoneRate);
 
             if (empty($breakdown['splits'])) {
@@ -104,6 +106,8 @@ class TacticsController
             }
 
             Response::success('Player coverage splits retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Coverage Error: ' . $e->getMessage());
             Response::error('Failed to retrieve player coverage splits.', 500);
@@ -116,14 +120,14 @@ class TacticsController
      */
     public function routes(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
         }
 
         try {
-            $player = $this->playerRepository->findById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
@@ -134,6 +138,8 @@ class TacticsController
             }
 
             Response::success('Player route tree data retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Routes Error: ' . $e->getMessage());
             Response::error('Failed to retrieve player route tree data.', 500);

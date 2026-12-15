@@ -52,7 +52,9 @@ class AuthController
             $userId = $this->userRepository->create($fullName, $email, $passwordHash, 2);
 
             AuthMiddleware::initSession();
-            session_regenerate_id(true);
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
 
             $_SESSION['user_id'] = $userId;
             $_SESSION['role_id'] = 2;
@@ -71,6 +73,8 @@ class AuthController
             Response::success('User registered and authenticated successfully.', [
                 'user' => $userDto->toArray(),
             ], 201);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Registration Error: ' . $e->getMessage());
             Response::error('An unexpected server error occurred during registration.', 500);
@@ -105,7 +109,9 @@ class AuthController
         }
 
         AuthMiddleware::initSession();
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
 
         $_SESSION['user_id'] = $user->userId;
         $_SESSION['role_id'] = $user->roleId;
@@ -162,7 +168,7 @@ class AuthController
 
         $_SESSION = [];
 
-        if (ini_get('session.use_cookies')) {
+        if (ini_get('session.use_cookies') && !headers_sent()) {
             $params = session_get_cookie_params();
             setcookie(session_name(), '', [
                 'expires'  => time() - 42000,
@@ -174,7 +180,9 @@ class AuthController
             ]);
         }
 
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 
     /**
@@ -182,7 +190,7 @@ class AuthController
      */
     private function getJsonInput(): array
     {
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         if (empty($raw)) {
             return [];
         }

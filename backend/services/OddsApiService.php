@@ -740,26 +740,34 @@ class OddsApiService
     private function saveToCache(string $cacheKey, string $sportKey, array $data, int $ttlSeconds): void
     {
         $encoded = json_encode($data);
+        $now = date('Y-m-d H:i:s');
+        $expiresAt = date('Y-m-d H:i:s', time() + $ttlSeconds);
 
-        $sql = "INSERT INTO `odds_cache` (`cache_key`, `sport_key`, `response_data`, `fetched_at`, `expires_at`)
-                VALUES (:cache_key, :sport_key, :response_data, NOW(), DATE_ADD(NOW(), INTERVAL :ttl SECOND))
-                ON DUPLICATE KEY UPDATE 
-                    `response_data` = VALUES(`response_data`),
-                    `fetched_at`    = VALUES(`fetched_at`),
-                    `expires_at`    = VALUES(`expires_at`)";
+        $check = $this->db->prepare("SELECT 1 FROM `odds_cache` WHERE `cache_key` = :cache_key LIMIT 1");
+        $check->execute([':cache_key' => $cacheKey]);
+
+        if ($check->fetchColumn()) {
+            $sql = "UPDATE `odds_cache`
+                    SET `sport_key` = :sport_key, `response_data` = :response_data, `fetched_at` = :fetched_at, `expires_at` = :expires_at
+                    WHERE `cache_key` = :cache_key";
+        } else {
+            $sql = "INSERT INTO `odds_cache` (`cache_key`, `sport_key`, `response_data`, `fetched_at`, `expires_at`)
+                    VALUES (:cache_key, :sport_key, :response_data, :fetched_at, :expires_at)";
+        }
 
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':cache_key', $cacheKey, PDO::PARAM_STR);
         $stmt->bindValue(':sport_key', $sportKey, PDO::PARAM_STR);
         $stmt->bindValue(':response_data', $encoded, PDO::PARAM_STR);
-        $stmt->bindValue(':ttl', $ttlSeconds, PDO::PARAM_INT);
+        $stmt->bindValue(':fetched_at', $now, PDO::PARAM_STR);
+        $stmt->bindValue(':expires_at', $expiresAt, PDO::PARAM_STR);
         $stmt->execute();
     }
 
     /**
      * Perform an HTTP GET request using cURL with error handling and quota tracking.
      */
-    private function executeCurl(string $url): array
+    protected function executeCurl(string $url): array
     {
         $ch = curl_init();
 
@@ -831,9 +839,10 @@ class OddsApiService
      */
     public function purgeExpiredCache(int $olderThanMinutes = 60): int
     {
-        $sql = "DELETE FROM `odds_cache` WHERE `expires_at` < DATE_SUB(NOW(), INTERVAL :mins MINUTE)";
+        $cutoff = date('Y-m-d H:i:s', time() - ($olderThanMinutes * 60));
+        $sql = "DELETE FROM `odds_cache` WHERE `expires_at` < :cutoff";
         $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':mins', $olderThanMinutes, PDO::PARAM_INT);
+        $stmt->bindValue(':cutoff', $cutoff, PDO::PARAM_STR);
         $stmt->execute();
         return $stmt->rowCount();
     }

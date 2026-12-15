@@ -21,5 +21,24 @@ export default defineConfig({
     setupFiles: './src/test/setup.js',
     // e2e/ holds the Playwright tests, which run in a real browser with `npm run test:e2e`
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'json'],
+      reportsDirectory: './coverage',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: [
+        'src/main.jsx',
+        'src/playground/**',
+        'src/mocks/**',
+        'src/test/**',
+        'src/**/*.test.{js,jsx}',
+      ],
+      thresholds: {
+        lines: 90,
+        branches: 85,
+        functions: 90,
+        statements: 90,
+      },
+    },
   },
 });

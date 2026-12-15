@@ -41,6 +41,8 @@ class TrackerController
             $result = $this->trackerService->getUserBetsWithMetrics($userId, $status);
 
             Response::success('User bets and metrics retrieved successfully.', $result, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Tracker Controller Index Error: ' . $e->getMessage());
             Response::error('Failed to retrieve bet history.', 500);
@@ -56,7 +58,7 @@ class TrackerController
         $currentUser = AuthMiddleware::requireAuth();
         $userId = (int) $currentUser['user_id'];
 
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         $input = json_decode($raw ?: '', true) ?: [];
 
         $validator = Validator::make($input, [
@@ -83,6 +85,8 @@ class TrackerController
             $createdBet = $this->trackerService->createBet($userId, $propId, $takenOdds, $stakeAmount, $notes);
 
             Response::success('Bet logged successfully.', ['bet' => $createdBet], 201);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Tracker Controller Create Error: ' . $e->getMessage());
             Response::error('Failed to log bet.', 500);
@@ -97,7 +101,7 @@ class TrackerController
         $currentUser = AuthMiddleware::requireAuth();
         $userId = (int) $currentUser['user_id'];
 
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         $input = json_decode($raw ?: '', true) ?: [];
 
         $hasStatus = array_key_exists('status', $input);
@@ -138,6 +142,8 @@ class TrackerController
             }
 
             Response::success('Bet updated successfully.', ['bet' => $updatedBet], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Tracker Controller Update Error: ' . $e->getMessage());
             Response::error('Failed to update bet.', 500);
@@ -152,7 +158,7 @@ class TrackerController
         $currentUser = AuthMiddleware::requireAuth();
         $userId = (int) $currentUser['user_id'];
 
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         $input = json_decode($raw ?: '', true) ?: [];
 
         $rawId = $input['bet_id'] ?? $input['id'] ?? $_GET['bet_id'] ?? $_GET['id'] ?? null;
@@ -170,6 +176,8 @@ class TrackerController
             }
 
             Response::success('Bet removed successfully.', null, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Tracker Controller Delete Error: ' . $e->getMessage());
             Response::error('Failed to delete bet.', 500);
