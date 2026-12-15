@@ -1,7 +1,7 @@
 import { test, expect, propCard, LIVE_HEATMAP } from './fixtures.js';
 
-// Full user flow: dashboard -> 🔥 "Mapa Táctico" on a prop card -> tactical modal.
-// The backend is faked in fixtures.js (offline by default, so the dashboard shows its mock props).
+// E2E user flow: dashboard -> "Mapa Táctico" on a prop card -> tactical modal.
+// Backend requests are intercepted by fixtures.js.
 
 const modal = (page) => page.getByRole('dialog', { name: 'Mapa Táctico del Campo NFL' });
 const tabNames = (page) => modal(page).getByRole('tab').allTextContents();
@@ -12,9 +12,7 @@ async function openTacticalMap(page, playerName) {
   await expect(modal(page)).toBeVisible();
 }
 
-// A plain hover() points at the center of the route's bounding box, which for a bent route
-// (dig, out, post...) is empty field. A user hovers the line itself, so we aim at a point near
-// the end of the route, where it is already apart from the other routes.
+// Aim near the end of a bent SVG route polyline so hover hits the stroke rather than empty field.
 async function hoverRoute(page, dialog, routeType) {
   const route = dialog.getByTestId(`route-${routeType}`);
   await route.scrollIntoViewIfNeeded();

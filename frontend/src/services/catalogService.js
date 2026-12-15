@@ -1,8 +1,4 @@
-/**
- * catalogService.js
- * Asynchronous service for managing Teams and Players catalogs (/api/admin/teams/ and /api/admin/players/).
- * Propagates real HTTP errors (401, 403, 409 Conflict, 422 Validation) without localStorage fallbacks.
- */
+/** CRUD client for Teams and Players administrative catalogs. */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 

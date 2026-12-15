@@ -1,17 +1,8 @@
-/**
- * adminService.js
- * Service for administrative operations: live odds synchronization, ESPN data ingestion, and DB stats.
- */
+/** Client for administrative odds sync, ESPN ingestion, and database telemetry. */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 
-/**
- * Triggers on-demand synchronization with The Odds API.
- * Target route: POST /api/admin/odds/refresh.php
- *
- * @param {string} sport - default 'americanfootball_nfl'
- * @returns {Promise<{success: boolean, message: string, data?: object, status?: number}>}
- */
+/** Triggers on-demand live odds synchronization for the given sport key. */
 export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
   try {
     const res = await fetch(`${BACKEND_URL}/api/admin/odds/refresh.php`, {
@@ -35,24 +26,19 @@ export async function refreshAdminOdds(sport = 'americanfootball_nfl') {
 
     return {
       success: false,
-      message: json?.message || 'Error al sincronizar cuotas con The Odds API.',
+      message: json?.message || 'Error al sincronizar las cuotas en vivo.',
       status: res.status,
     };
   } catch {
     return {
       success: false,
       status: 0,
-      message: 'No se pudo conectar con el servidor para sincronizar The Odds API.',
+      message: 'No se pudo conectar con el servidor para sincronizar las cuotas.',
     };
   }
 }
 
-/**
- * Triggers live ingestion of recent 5-game athlete logs from ESPN API.
- * Target route: POST /api/admin/espn/sync.php
- *
- * @returns {Promise<{success: boolean, message: string, data?: object, status?: number}>}
- */
+/** Triggers ingestion of recent athlete game logs from ESPN. */
 export async function syncAdminEspn() {
   try {
     const res = await fetch(`${BACKEND_URL}/api/admin/espn/sync.php`, {
@@ -87,12 +73,7 @@ export async function syncAdminEspn() {
   }
 }
 
-/**
- * Retrieves database health metrics and system statistics for the Admin Panel.
- * Target route: GET /api/admin/stats.php
- *
- * @returns {Promise<{success: boolean, data?: object, message?: string, status?: number}>}
- */
+/** Retrieves database health telemetry and catalog counts for the Admin Panel. */
 export async function getAdminStats() {
   try {
     const res = await fetch(`${BACKEND_URL}/api/admin/stats.php`, {

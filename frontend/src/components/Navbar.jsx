@@ -62,7 +62,7 @@ export default function Navbar({
             <span>Catálogo</span>
           </Button>
 
-          {/* Bet Tracker Tab (Sprint 3) */}
+          {/* Bet Tracker Tab */}
           <Button
             variant={activeTab === 'tracker' ? 'primary' : 'ghost'}
             size="sm"
@@ -78,7 +78,7 @@ export default function Navbar({
             )}
           </Button>
 
-          {/* Admin Panel Tab (Sprint 4 - Visible to Admin) */}
+          {/* Admin Panel Tab */}
           {isAdmin && (
             <Button
               variant={activeTab === 'admin' ? 'primary' : 'ghost'}

@@ -116,7 +116,7 @@ export default function StatsDrawer({ prop, isOpen, onClose, onOpenHeatmap, onAd
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-200">
-                  Momios en Estados Unidos (The Odds API)
+                  Momios en Estados Unidos
                 </h3>
                 <span className="text-[10px] text-slate-400 font-mono">Línea OVER</span>
               </div>

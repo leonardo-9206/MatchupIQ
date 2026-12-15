@@ -118,10 +118,8 @@ export const FIXTURE_PROPS = {
 };
 
 /**
- * Every test gets a page where the PHP backend (localhost:8000) is faked:
- * - GET /api/props/index.php answers with FIXTURE_PROPS so the dashboard renders prop cards;
- * - tactics endpoints fail like an offline server by default (falling back to reference data);
- * - `backend.tactics(endpoint, response)` makes one tactics endpoint answer like the live API.
+ * Installs a mocked backend route for localhost:8000: serves FIXTURE_PROPS for props,
+ * simulates offline tactics endpoints by default, and allows per-test overrides via backend.tactics().
  */
 export const test = base.extend({
   // auto: true installs the fake backend even in tests that don't ask for `backend`

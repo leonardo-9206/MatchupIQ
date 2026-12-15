@@ -20,13 +20,8 @@ const CULL_MARGIN_YARDS = 2;
 export const yardToY = (absYard) => FIELD_LENGTH - absYard * YARD;
 
 /**
- * Lines, hash marks and numbers of the field.
- *
- * Performance notes (Sprint 4):
- * - Only the marks inside the visible window are created. The tactical views show ~40-50 yards,
- *   so drawing all 120 yards used to create ~4x more SVG nodes than needed.
- * - It is wrapped in memo() and only receives numbers, so hovering a lane or a route (which re-renders
- *   the heatmap) no longer re-renders the hundreds of static marks.
+ * Renders only the field lines, hash marks, and yard numbers inside the visible window.
+ * Memoized on numeric bounds so hover interactions do not re-render static SVG marks.
  */
 export const FieldMarkings = memo(function FieldMarkings({ fromYard, toYard }) {
   // Field yards (0-100 between goal lines) that fall inside the visible window

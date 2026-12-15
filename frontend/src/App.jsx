@@ -41,7 +41,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState('login');
 
-  // Bet Tracker State (Sprint 3)
+  // Bet Tracker state
   const [bets, setBets] = useState([]);
   const [trackerMetrics, setTrackerMetrics] = useState(null);
   const [trackerError, setTrackerError] = useState('');
@@ -192,7 +192,7 @@ export default function App() {
     }
   };
 
-  // Bet Tracker Handlers (Sprint 3)
+  // Bet Tracker handlers
   const handleOpenAddBetModal = (prop = null) => {
     if (!currentUser) {
       setAuthModalMode('login');
@@ -408,7 +408,7 @@ export default function App() {
         onClose={() => setIsHeatmapOpen(false)}
       />
 
-      {/* Add / Register Bet Modal (Sprint 3) */}
+      {/* Register Bet Modal */}
       <AddBetModal
         isOpen={addBetModalOpen}
         onClose={() => setAddBetModalOpen(false)}

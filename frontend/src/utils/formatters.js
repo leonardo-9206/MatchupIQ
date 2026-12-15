@@ -1,8 +1,4 @@
-/**
- * formatters.js
- * Shared UI display formatters for betting markets and odds.
- * Keeps Spanish presentation labels decoupled from backend API payloads.
- */
+/** Shared display formatters for betting markets and odds. */
 
 export const BET_TYPE_LABELS = {
   passing_yards: 'Yardas por Pase',
@@ -17,12 +13,7 @@ export const BET_TYPE_LABELS = {
   assists: 'Asistencias',
 };
 
-/**
- * Maps a raw snake_case backend bet_type key into a readable Spanish label.
- *
- * @param {string|null|undefined} betType
- * @returns {string}
- */
+/** Maps a snake_case bet_type key to a readable Spanish label. */
 export function formatBetType(betType) {
   if (!betType || typeof betType !== 'string') {
     return 'Player Prop';
@@ -33,7 +24,7 @@ export function formatBetType(betType) {
     return BET_TYPE_LABELS[normalized];
   }
 
-  // If already a human-readable string (contains spaces), return as-is
+  // Return already human-readable strings unchanged
   if (betType.includes(' ')) {
     return betType;
   }
@@ -44,12 +35,7 @@ export function formatBetType(betType) {
     .join(' ');
 }
 
-/**
- * Converts decimal odds to American odds format (e.g., 1.91 -> "-110", 2.10 -> "+110").
- *
- * @param {number|string} decimalOdds
- * @returns {string}
- */
+/** Converts decimal odds to American format (returns '—' for invalid values). */
 export function formatAmericanOdds(decimalOdds) {
   const dec = Number(decimalOdds);
   if (!Number.isFinite(dec) || dec <= 1.0) {

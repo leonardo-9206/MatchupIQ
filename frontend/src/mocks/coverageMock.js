@@ -1,7 +1,5 @@
-// Mock data for the CoverageSplits component.
-// The shape mirrors GET /api/tactics/coverage.php: one row per `coverage_splits` record
-// (see Docs/DATA_DICTIONARY.md, table 2.11).
-// Only used as a fallback by src/services/tacticsService.js when the backend is offline.
+// Reference fallback data for CoverageSplits when the tactics endpoint is unreachable.
+// Mirrors the coverage_splits record shape returned by GET /api/tactics/coverage.php.
 
 export const mockCoverage = {
   // Same values as backend/database/seed.sql

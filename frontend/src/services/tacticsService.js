@@ -6,13 +6,8 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 const TIMEOUT_MS = 40000;
 
 /**
- * Shared GET helper for the /api/tactics/ endpoints.
- * Every endpoint answers { status: 'success', data: { player, <listKey>: [...], summary } }.
- *
- * Returns one of:
- *   { reachable: true,  data }        -> the backend has rows for this player
- *   { reachable: true,  data: null }  -> the backend answered but has no rows (e.g. 404 "No ... data found")
- *   { reachable: false, data: null }  -> offline, timeout or server error (5xx): the caller uses its mock
+ * Shared GET helper for tactical endpoints.
+ * Distinguishes reachable empty responses (e.g. 404) from offline/5xx failures.
  */
 async function fetchTactics(endpoint, playerId, listKey) {
   const url = `${BACKEND_URL}/api/tactics/${endpoint}?player_id=${encodeURIComponent(playerId)}`;
@@ -42,9 +37,7 @@ async function fetchTactics(endpoint, playerId, listKey) {
 }
 
 /**
- * Turns the helper's answer into the shape the hooks expect.
- * Mock rows are only used when the backend can't be reached: if it answers that a real
- * athlete has no data, we show an empty state instead of someone else's made-up numbers.
+ * Normalizes tactical endpoint responses; falls back to reference data only when unreachable.
  */
 async function loadTactics(endpoint, playerId, listKey, mock) {
   const { reachable, data } = await fetchTactics(endpoint, playerId, listKey);
@@ -57,29 +50,17 @@ async function loadTactics(endpoint, playerId, listKey, mock) {
   return { source: 'mock', [listKey]: mock[playerId] ?? [], player: null, summary: null };
 }
 
-/**
- * Rushing zone heatmap of a player: GET /api/tactics/heatmap.php?player_id=3
- *
- * @returns {Promise<{ source: 'backend' | 'mock', zones: Array, player: object | null, summary: object | null }>}
- */
+/** Fetches field heatmap zones for a player. */
 export function getPlayerHeatmap(playerId) {
   return loadTactics('heatmap.php', playerId, 'zones', mockHeatmaps);
 }
 
-/**
- * Man vs Zone coverage splits of a receiver: GET /api/tactics/coverage.php?player_id=2
- *
- * @returns {Promise<{ source: 'backend' | 'mock', splits: Array, player: object | null, summary: object | null }>}
- */
+/** Fetches Man vs Zone coverage splits for a player. */
 export function getPlayerCoverage(playerId) {
   return loadTactics('coverage.php', playerId, 'splits', mockCoverage);
 }
 
-/**
- * Route tree of a receiver: GET /api/tactics/routes.php?player_id=2
- *
- * @returns {Promise<{ source: 'backend' | 'mock', routes: Array, player: object | null, summary: object | null }>}
- */
+/** Fetches route tree metrics for a player. */
 export function getPlayerRouteTree(playerId) {
   return loadTactics('routes.php', playerId, 'routes', mockRouteTrees);
 }

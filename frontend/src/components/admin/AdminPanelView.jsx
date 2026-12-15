@@ -119,7 +119,7 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
       await loadData();
       setTimeout(() => setSyncMessage(''), 5000);
     } else {
-      setErrorMessage(res.message || 'Error al sincronizar cuotas con The Odds API.');
+      setErrorMessage(res.message || 'Error al sincronizar las cuotas en vivo.');
     }
   };
 
@@ -252,13 +252,13 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-brand-cyan mb-1 font-semibold">
             <Settings className="h-4 w-4" />
-            <span>Módulo Administrativo (Sprint 4)</span>
+            <span>Módulo Administrativo</span>
           </div>
           <h1 className="font-display text-3xl font-extrabold text-white">
             Panel de Administración de Catálogos
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Gestión integral de Equipos, Jugadores y sincronización con The Odds API y ESPN.
+            Gestión integral de Equipos, Jugadores y sincronización de cuotas y estadísticas.
           </p>
         </div>
 
@@ -272,7 +272,7 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
             onClick={handleSyncOdds}
             className="border-brand-cyan/40 bg-[#0A1020] text-brand-cyan hover:bg-brand-cyan/15 text-xs font-mono"
           >
-            <span>{isSyncingOdds ? 'Sincronizando...' : 'Recargar Odds API'}</span>
+            <span>{isSyncingOdds ? 'Sincronizando...' : 'Actualizar Cuotas'}</span>
           </Button>
 
           <Button

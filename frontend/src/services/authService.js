@@ -1,7 +1,4 @@
-/**
- * authService.js
- * Handles session verification, login, registration, and logout against the PHP Backend (/api/auth/).
- */
+/** Client for session verification, login, registration, and logout. */
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
 

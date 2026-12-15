@@ -1,9 +1,6 @@
-/**
- * propsService.js
- * Asynchronous data client for player props and odds comparison (/api/props/).
- */
+/** Client for player props and multi-sportsbook odds comparison. */
 
-// USA Sportsbooks only (The Odds API supported sportsbooks for props)
+// Supported US sportsbooks for player props comparison
 export const USA_BOOKMAKERS = [
   { id: 1, name: 'DraftKings', code: 'draftkings', color: '#53d337' },
   { id: 2, name: 'FanDuel', code: 'fanduel', color: '#1493ff' },
@@ -12,9 +9,7 @@ export const USA_BOOKMAKERS = [
 ];
 
 /**
- * Fetch player props from the PHP backend with optional sport filter.
- * Returns an empty list when the backend reports 0 props for the selected sport,
- * and surfaces real network/server errors without falling back to hardcoded mock data.
+ * Fetches player props for the optional sport filter and surfaces real server or network errors.
  */
 export async function getProps(sport = null) {
   const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
