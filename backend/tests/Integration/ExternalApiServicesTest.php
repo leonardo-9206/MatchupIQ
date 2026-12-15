@@ -280,6 +280,9 @@ final class ExternalApiServicesTest extends TestCase
         $devLock = $devLockedService->getOdds('americanfootball_nfl', ['h2h'], false);
         $this->assertSame('cache_dev_lock', $devLock['source']);
 
+        $devSports = $devLockedService->getSports(false);
+        $this->assertSame('cache_dev_lock', $devSports['source']);
+
         // 6. Stale cache fallback when forceRefresh external API fails
         $failingService = new TestableOddsApiService($db, fn() => ['success' => false, 'error' => 'Timeout']);
         $staleFallback = $failingService->getOdds('americanfootball_nfl', ['h2h'], true);
@@ -294,7 +297,7 @@ final class ExternalApiServicesTest extends TestCase
         $purged = $service->purgeExpiredCache(1);
         $this->assertGreaterThanOrEqual(1, $purged);
 
-        // 9. Additional edge cases: empty events, missing teams, fuzzy game match, getSports dev lock & error
+        // 9. Additional edge cases: empty events, missing teams, fuzzy game match, getSports error
         $this->assertSame(['updated' => 0, 'inserted' => 0, 'events_processed' => 0], $service->syncOddsToProps([]));
         $fuzzyAndSkip = $service->syncOddsToProps([
             'invalid-entry',
@@ -311,9 +314,6 @@ final class ExternalApiServicesTest extends TestCase
             ],
         ]);
         $this->assertSame(1, $fuzzyAndSkip['events_processed']);
-
-        $devSports = $devLockedService->getSports(false);
-        $this->assertSame('cache_dev_lock', $devSports['source']);
 
         $errSports = $failingService->getSports(true);
         $this->assertFalse($errSports['success']);
