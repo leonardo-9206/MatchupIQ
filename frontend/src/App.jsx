@@ -333,7 +333,6 @@ export default function App() {
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               totalPropsCount={fixedAllCount}
-              featuredCount={filteredProps.filter((p) => p.is_featured).length}
               isAdmin={isAdmin}
               isRefreshingOdds={isRefreshingOdds}
               onRefreshOdds={handleRefreshOdds}
