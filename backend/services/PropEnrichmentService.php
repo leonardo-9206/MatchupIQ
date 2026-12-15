@@ -59,6 +59,19 @@ class PropEnrichmentService
             return ((int) ($a['prop_id'] ?? 0)) <=> ((int) ($b['prop_id'] ?? 0));
         });
 
+        // Deduplicate by (player_id, bet_type) keeping the best-Edge row; all bookmakers remain in bookmakers_odds
+        $deduplicated = [];
+        $seenMarkets = [];
+        foreach ($enrichedProps as $enriched) {
+            $marketKey = ((int) ($enriched['player_id'] ?? 0)) . ':' . ((string) ($enriched['bet_type'] ?? ''));
+            if (isset($seenMarkets[$marketKey])) {
+                continue;
+            }
+            $seenMarkets[$marketKey] = true;
+            $deduplicated[] = $enriched;
+        }
+        $enrichedProps = $deduplicated;
+
         // Mark is_featured = true strictly once for the real Top 3 distinct players with positive Edge
         $featuredPlayerIds = [];
         foreach ($enrichedProps as &$enriched) {

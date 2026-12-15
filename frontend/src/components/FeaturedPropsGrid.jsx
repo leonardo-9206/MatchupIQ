@@ -16,10 +16,10 @@ export default function FeaturedPropsGrid({ props, onOpenStats, onOpenHeatmap })
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand-cyan mb-1 font-mono">
             <Sparkles className="h-3.5 w-3.5 text-brand-cyan" />
-            <span>Mayor Discrepancia & Retorno Esperado</span>
+            <span>Mayor Discrepancia y Retorno Esperado</span>
           </div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Picks Destacados del Día
+            Selecciones Destacadas del Día
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-slate-400 font-sans mt-1 sm:mt-0">

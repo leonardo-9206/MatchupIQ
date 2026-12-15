@@ -16,7 +16,7 @@ export const BET_TYPE_LABELS = {
 /** Maps a snake_case bet_type key to a readable Spanish label. */
 export function formatBetType(betType) {
   if (!betType || typeof betType !== 'string') {
-    return 'Player Prop';
+    return 'Proposición';
   }
 
   const normalized = betType.trim().toLowerCase();

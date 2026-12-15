@@ -11,10 +11,10 @@ describe('formatters', () => {
     });
 
     it('returns default label for empty or non-string values', () => {
-      expect(formatBetType(null)).toBe('Player Prop');
-      expect(formatBetType(undefined)).toBe('Player Prop');
-      expect(formatBetType('')).toBe('Player Prop');
-      expect(formatBetType(123)).toBe('Player Prop');
+      expect(formatBetType(null)).toBe('Proposición');
+      expect(formatBetType(undefined)).toBe('Proposición');
+      expect(formatBetType('')).toBe('Proposición');
+      expect(formatBetType(123)).toBe('Proposición');
     });
 
     it('keeps human-readable labels containing spaces unchanged', () => {

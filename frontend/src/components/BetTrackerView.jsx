@@ -44,10 +44,10 @@ export default function BetTrackerView({
             <span>Gestión y Auditoría de Apuestas</span>
           </div>
           <h1 className="font-display text-3xl font-extrabold text-white">
-            Bet Tracker Personal
+            Seguimiento Personal de Apuestas
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Control de bankroll, retorno de inversión (ROI) y bitácora de selecciones.
+            Control de presupuesto, retorno de inversión (ROI) y bitácora de selecciones.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default function BetTrackerView({
       {/* KPI Metrics Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          title="Ganancia Neta (P/L)"
+          title="Ganancia Neta"
           value={`${metrics.isProfitable ? '+' : ''}$${metrics.totalProfit}`}
           subtitle={`Apostado Resuelto: $${metrics.totalStaked}`}
           icon={DollarSign}
@@ -96,7 +96,7 @@ export default function BetTrackerView({
         />
 
         <MetricCard
-          title="Tasa de Acierto (Win Rate)"
+          title="Tasa de Acierto"
           value={`${metrics.winRate}%`}
           subtitle={`${metrics.wonCount} Ganadas / ${metrics.lostCount} Perdidas`}
           icon={CheckCircle2}

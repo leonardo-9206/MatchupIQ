@@ -5,8 +5,8 @@ test.describe('Authentication and Bet Tracker CRUD', () => {
     await page.goto('/');
 
     // 1. Bet Tracker guest guard
-    await page.getByRole('button', { name: /Bet Tracker/i }).click();
-    await expect(page.getByText('Inicia sesión para acceder a tu Bet Tracker')).toBeVisible();
+    await page.getByRole('button', { name: /Mis Apuestas/i }).click();
+    await expect(page.getByText('Inicia sesión para acceder a Mis Apuestas')).toBeVisible();
 
     // 2. Register opens directly in "Crear Cuenta" mode
     await page.getByRole('button', { name: 'Registro' }).click();
@@ -18,7 +18,7 @@ test.describe('Authentication and Bet Tracker CRUD', () => {
     await page.getByRole('button', { name: 'Registrarme' }).click();
 
     await expect(page.getByText('Analista E2E')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bet Tracker Personal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seguimiento Personal de Apuestas' })).toBeVisible();
 
     // 3. Create bet manually via prop selector
     await page.getByRole('button', { name: 'Registrar Nueva Apuesta' }).click();
@@ -45,18 +45,18 @@ test.describe('Authentication and Bet Tracker CRUD', () => {
     await expect(page.getByText(/No tienes apuestas registradas/)).toBeVisible();
 
     await page.reload();
-    await page.getByRole('button', { name: /Bet Tracker/i }).click();
+    await page.getByRole('button', { name: /Mis Apuestas/i }).click();
     await expect(page.getByText(/No tienes apuestas registradas/)).toBeVisible();
 
     // 7. Logout and login again
     await page.getByTitle('Cerrar Sesión').click();
-    await expect(page.getByText('Inicia sesión para acceder a tu Bet Tracker')).toBeVisible();
+    await expect(page.getByText('Inicia sesión para acceder a Mis Apuestas')).toBeVisible();
 
     await page.getByRole('button', { name: 'Ingresar' }).click();
     await expect(page.getByRole('heading', { name: 'Iniciar Sesión' })).toBeVisible();
     await page.getByPlaceholder('ejemplo@correo.com').fill('e2e@matchupiq.com');
     await page.getByPlaceholder('••••••••').fill('Password123!');
     await page.getByRole('button', { name: 'Entrar a MatchupIQ' }).click();
-    await expect(page.getByRole('heading', { name: 'Bet Tracker Personal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Seguimiento Personal de Apuestas' })).toBeVisible();
   });
 });

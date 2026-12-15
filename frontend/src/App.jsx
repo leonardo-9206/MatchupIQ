@@ -286,10 +286,10 @@ export default function App() {
                     <Lock className="h-7 w-7" />
                   </div>
                   <h2 className="font-display text-2xl font-extrabold text-white">
-                    Inicia sesión para acceder a tu Bet Tracker
+                    Inicia sesión para acceder a Mis Apuestas
                   </h2>
                   <p className="mt-2 text-sm text-slate-400">
-                    Guarda tus picks, edita notas personales y calcula automáticamente tu ROI y tasa de acierto en tu cuenta segura.
+                    Guarda tus selecciones, edita notas personales y calcula automáticamente tu ROI y tasa de acierto en tu cuenta segura.
                   </p>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                     <Button

@@ -21,11 +21,11 @@ describe('Navbar', () => {
       />
     );
 
-    expect(screen.queryByRole('button', { name: /Admin Panel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Panel Admin/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Catálogo/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Bet Tracker/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Dashboard/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Mis Apuestas/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inicio/i }));
     expect(onSelectTab).toHaveBeenCalledWith('catalog');
     expect(onSelectTab).toHaveBeenCalledWith('tracker');
     expect(onSelectTab).toHaveBeenCalledWith('dashboard');
@@ -54,7 +54,7 @@ describe('Navbar', () => {
 
     expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.getByText('Carlos Admin')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Admin Panel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Panel Admin/i }));
     expect(onSelectTab).toHaveBeenCalledWith('admin');
 
     fireEvent.click(screen.getByTitle('Cerrar Sesión'));

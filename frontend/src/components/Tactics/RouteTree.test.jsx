@@ -10,7 +10,7 @@ describe('RouteTree', () => {
     render(<RouteTree data={kelce} />);
 
     expect(screen.getAllByRole('button')).toHaveLength(kelce.length);
-    expect(screen.getByLabelText('Dig: Catch % 78.6%')).toBeInTheDocument();
+    expect(screen.getByLabelText('Dig: Recepción % 78.6%')).toBeInTheDocument();
   });
 
   it('ignores route types it does not know how to draw', () => {
@@ -33,6 +33,6 @@ describe('RouteTree', () => {
     render(<RouteTree data={kelce} metric="yards_per_target" />);
 
     // post: 109 yards / 8 targets
-    expect(screen.getByLabelText('Post: Yds / Tgt 13.6')).toBeInTheDocument();
+    expect(screen.getByLabelText('Post: Yds / Obj 13.6')).toBeInTheDocument();
   });
 });

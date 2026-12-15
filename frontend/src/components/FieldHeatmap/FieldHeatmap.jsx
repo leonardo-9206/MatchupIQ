@@ -7,18 +7,18 @@ import { SourceBadge, HeatLegend, TacticsPlaceholder } from '../Tactics/TacticsU
 // Lanes ordered from the offense's left to its right.
 // The offense attacks upward, so its left side is also the left of the screen (view from behind the QB).
 const ZONES = [
-  { key: 'left_end', label: 'Left End', short: 'L End' },
-  { key: 'left_tackle', label: 'Left Tackle', short: 'L Tackle' },
-  { key: 'middle', label: 'Middle', short: 'Middle' },
-  { key: 'right_tackle', label: 'Right Tackle', short: 'R Tackle' },
-  { key: 'right_end', label: 'Right End', short: 'R End' },
+  { key: 'left_end', label: 'Extremo Izquierdo', short: 'Ext. Izq' },
+  { key: 'left_tackle', label: 'Tackle Izquierdo', short: 'Tackle Izq' },
+  { key: 'middle', label: 'Centro', short: 'Centro' },
+  { key: 'right_tackle', label: 'Tackle Derecho', short: 'Tackle Der' },
+  { key: 'right_end', label: 'Extremo Derecho', short: 'Ext. Der' },
 ];
 
 export const METRICS = {
-  attempts: { label: 'Attempts', format: (v) => v },
-  yards_gained: { label: 'Yards', format: (v) => v },
-  success_rate: { label: 'Success %', format: (v) => `${v.toFixed(1)}%` },
-  yards_per_attempt: { label: 'Yds / Att', format: (v) => v.toFixed(2) },
+  attempts: { label: 'Intentos', format: (v) => v },
+  yards_gained: { label: 'Yardas', format: (v) => v },
+  success_rate: { label: 'Éxito %', format: (v) => `${v.toFixed(1)}%` },
+  yards_per_attempt: { label: 'Yds / Int', format: (v) => v.toFixed(2) },
 };
 
 // Absolute yards (0 = back of the offense's end zone)
@@ -102,7 +102,7 @@ export default function FieldHeatmap({ playerId = null, data = null, metric = 's
                 key={zone.key}
                 tabIndex={0}
                 role="button"
-                aria-label={`${zone.label}: ${METRICS[metric].label} ${row ? METRICS[metric].format(row[metric]) : 'no data'}`}
+                aria-label={`${zone.label}: ${METRICS[metric].label} ${row ? METRICS[metric].format(row[metric]) : 'sin datos'}`}
                 className="cursor-pointer outline-none"
                 onMouseEnter={() => setActiveZone(zone.key)}
                 onMouseLeave={() => setActiveZone(null)}
@@ -181,17 +181,17 @@ export default function FieldHeatmap({ playerId = null, data = null, metric = 's
                 {ZONES.find((z) => z.key === activeZone).label}
               </p>
               <dl className="mt-2 grid grid-cols-4 gap-2 text-center text-sm">
-                <div><dt className="text-xs text-slate-400">Att</dt><dd>{active.attempts}</dd></div>
+                <div><dt className="text-xs text-slate-400">Int.</dt><dd>{active.attempts}</dd></div>
                 <div><dt className="text-xs text-slate-400">Yds</dt><dd>{active.yards_gained}</dd></div>
-                <div><dt className="text-xs text-slate-400">Succ</dt><dd>{active.success_rate.toFixed(1)}%</dd></div>
+                <div><dt className="text-xs text-slate-400">Éxito</dt><dd>{active.success_rate.toFixed(1)}%</dd></div>
                 <div>
-                  <dt className="text-xs text-slate-400">Share</dt>
+                  <dt className="text-xs text-slate-400">Cuota</dt>
                   <dd>{totalAttempts ? ((active.attempts / totalAttempts) * 100).toFixed(1) : 0}%</dd>
                 </div>
               </dl>
             </>
           ) : (
-            <p className="text-sm text-slate-400">Hover or tab through a lane to see its breakdown.</p>
+            <p className="text-sm text-slate-400">Pasa el cursor o navega con teclado sobre un carril para ver su desglose.</p>
           )}
         </div>
       </div>

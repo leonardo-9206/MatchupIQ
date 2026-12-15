@@ -13,7 +13,7 @@ test.describe('Admin Panel RBAC and Catalogs CRUD', () => {
     await page.getByRole('button', { name: 'Entrar a MatchupIQ' }).click();
 
     await expect(page.getByText('Analista E2E')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Admin Panel/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Panel Admin/i })).toHaveCount(0);
 
     // 2. Logout and login as Admin
     await page.getByTitle('Cerrar Sesión').click();
@@ -22,8 +22,8 @@ test.describe('Admin Panel RBAC and Catalogs CRUD', () => {
     await page.getByPlaceholder('••••••••').fill('AdminPass123!');
     await page.getByRole('button', { name: 'Entrar a MatchupIQ' }).click();
 
-    await expect(page.getByRole('button', { name: /Admin Panel/i })).toBeVisible();
-    await page.getByRole('button', { name: /Admin Panel/i }).click();
+    await expect(page.getByRole('button', { name: /Panel Admin/i })).toBeVisible();
+    await page.getByRole('button', { name: /Panel Admin/i }).click();
 
     // 3. Real telemetry KPIs & dynamic average defensive rank ((8 + 5) / 2 = #6.5)
     await expect(page.getByText('4.2 ms')).toBeVisible();

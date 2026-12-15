@@ -33,12 +33,12 @@ export default function HeroFilters({
             Proposiciones con <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan via-edge-positive to-teal-200">Ventaja Matemática</span>
           </h1>
           <p className="mt-3 text-sm text-slate-300 sm:text-base leading-relaxed">
-            Identifica discrepancias en líneas de <strong className="text-white">NFL</strong> y <strong className="text-white">Liga MX</strong> comparando exclusivamente los sportsbooks líderes de Estados Unidos.
+            Identifica discrepancias en líneas de <strong className="text-white">NFL</strong> y <strong className="text-white">Liga MX</strong> comparando exclusivamente las casas de apuestas líderes de Estados Unidos.
           </p>
 
           {/* USA Sportsbooks pills */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400 font-mono">
-            <span className="text-slate-500 text-[11px] uppercase tracking-wider">Momios en vivo de USA:</span>
+            <span className="text-slate-500 text-[11px] uppercase tracking-wider">Momios en vivo de EE. UU.:</span>
             <span className="rounded-md border border-slate-800 bg-surface-1 px-2.5 py-1 text-slate-300 flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#53d337]" /> DraftKings
             </span>

@@ -16,7 +16,7 @@ export default function PlayersCatalogTable({ players = [], onEditPlayer, onDele
               <th className="px-4 py-3.5">Posición</th>
               <th className="px-4 py-3.5">Equipo</th>
               <th className="px-4 py-3.5">Liga</th>
-              <th className="px-4 py-3.5">Stat Base</th>
+              <th className="px-4 py-3.5">Promedio Base</th>
               <th className="px-5 py-3.5 text-right">Acciones</th>
             </tr>
           </thead>

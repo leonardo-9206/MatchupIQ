@@ -128,7 +128,8 @@ final class ControllersTest extends TestCase
         $_GET = ['sport' => 'nfl', 'limit' => '10'];
         $idx = TestDbFactory::captureResponse(fn() => $controller->index());
         $this->assertSame(200, $idx->statusCode);
-        $this->assertSame(3, $idx->payload['data']['total']);
+        // 3 raw NFL rows deduplicate to 2 unique (player_id, bet_type) markets (Mahomes' 2 bookmakers consolidated)
+        $this->assertSame(2, $idx->payload['data']['total']);
 
         // Show 400, 404, 200
         $_GET = [];

@@ -17,7 +17,7 @@ export default function RecentGamesTrendCard({ recentGames = [], lineOver = 0, s
         </div>
         {streakHits && (
           <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 font-mono">
-            {streakHits} Over
+            {streakHits} Superadas
           </span>
         )}
       </div>
@@ -31,7 +31,7 @@ export default function RecentGamesTrendCard({ recentGames = [], lineOver = 0, s
                 <div className="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
                   <span>{g.game}</span>
                   <span className={g.hit ? 'text-edge-positive font-bold' : 'text-slate-400'}>
-                    {g.value} {g.hit ? '✓ OVER' : '✗ UNDER'}
+                    {g.value} {g.hit ? '✓ SUPERÓ' : '✗ BAJO'}
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">

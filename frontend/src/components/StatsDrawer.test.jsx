@@ -56,17 +56,17 @@ describe('StatsDrawer and drawer cards', () => {
     );
 
     expect(screen.getByText('Isiah Pacheco')).toBeInTheDocument();
-    expect(screen.getByText('+9.4% EDGE (+EV)')).toBeInTheDocument();
+    expect(screen.getByText('+9.4% VENTAJA (+EV)')).toBeInTheDocument();
     expect(screen.getByText('★ Mejor Precio del Mercado')).toBeInTheDocument();
-    expect(screen.getByText('4/5 Over')).toBeInTheDocument();
-    expect(screen.getByText('78 ✓ OVER')).toBeInTheDocument();
-    expect(screen.getByText('52 ✗ UNDER')).toBeInTheDocument();
+    expect(screen.getByText('4/5 Superadas')).toBeInTheDocument();
+    expect(screen.getByText('78 ✓ SUPERÓ')).toBeInTheDocument();
+    expect(screen.getByText('52 ✗ BAJO')).toBeInTheDocument();
     expect(screen.getByText(/unidad permisiva que concede alto volumen/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Ver Heatmap/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ver Mapa Táctico/i }));
     expect(onOpenHeatmap).toHaveBeenCalledWith(3);
 
-    fireEvent.click(screen.getByRole('button', { name: /Agregar a mi Bet Tracker/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Agregar a Mis Apuestas/i }));
     expect(onAddBet).toHaveBeenCalledWith(richProp);
 
     fireEvent.click(screen.getByRole('button', { name: /Cerrar panel de estadísticas/i }));
@@ -97,10 +97,10 @@ describe('StatsDrawer and drawer cards', () => {
       <StatsDrawer prop={minimalProp} isOpen onClose={vi.fn()} onOpenHeatmap={vi.fn()} onAddBet={vi.fn()} />
     );
 
-    expect(screen.getByText('-3.2% EDGE (-EV)')).toBeInTheDocument();
+    expect(screen.getByText('-3.2% VENTAJA (-EV)')).toBeInTheDocument();
     expect(screen.getByText('Sin cuotas comparativas disponibles para esta proposición.')).toBeInTheDocument();
     expect(screen.getByText('Sin historial reciente disponible para este jugador.')).toBeInTheDocument();
-    expect(screen.queryByText(/Over$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Superadas$/)).not.toBeInTheDocument();
     expect(screen.getByText(/Registra cuota \+110/)).toBeInTheDocument();
     expect(screen.getByText(/unidad élite conteniendo el avance/)).toBeInTheDocument();
   });

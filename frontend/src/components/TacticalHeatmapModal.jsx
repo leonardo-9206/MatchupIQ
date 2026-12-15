@@ -6,9 +6,9 @@ import CoverageSplits from './Tactics/CoverageSplits.jsx';
 import { mockPlayers } from '../mocks/heatmapMock.js';
 
 const TACTICAL_VIEWS = {
-  heatmap: { label: 'Rushing Heatmap', icon: Flame },
-  routes: { label: 'Route Tree', icon: GitBranch },
-  coverage: { label: 'Man vs Zone', icon: Shield },
+  heatmap: { label: 'Mapa de Acarreos', icon: Flame },
+  routes: { label: 'Árbol de Rutas', icon: GitBranch },
+  coverage: { label: 'Personal vs Zona', icon: Shield },
 };
 
 // Tactical tabs enabled per NFL position (WR/TE render heatmap as Receiving Zones).
@@ -21,20 +21,20 @@ export const POSITION_VIEWS = {
 
 const POSITION_COPY = {
   RB: {
-    badge: 'RB: Rushing + Passing Maps',
+    badge: 'RB: Mapas de Acarreo y Pase',
     description: 'Desglose integral de acarreos por carril, árbol de rutas y coberturas defensivas',
   },
   WR: {
-    badge: 'WR: Route Tree & Receiving Zones',
-    description: 'Análisis aéreo de árbol de rutas (Route Tree) y rendimiento contra coberturas Man vs Zone',
+    badge: 'WR: Árbol de Rutas y Zonas de Recepción',
+    description: 'Análisis aéreo de árbol de rutas y rendimiento contra coberturas Personal vs Zona',
   },
   TE: {
-    badge: 'TE: Route Tree & Receiving Zones',
-    description: 'Análisis aéreo de árbol de rutas (Route Tree) y rendimiento contra coberturas Man vs Zone',
+    badge: 'TE: Árbol de Rutas y Zonas de Recepción',
+    description: 'Análisis aéreo de árbol de rutas y rendimiento contra coberturas Personal vs Zona',
   },
   QB: {
-    badge: 'QB: Designed Runs Map',
-    description: 'Distribución de acarreos del mariscal de campo por carril (jugadas diseñadas y scrambles)',
+    badge: 'QB: Mapa de Acarreos Diseñados',
+    description: 'Distribución de acarreos del mariscal de campo por carril (jugadas diseñadas y corridas)',
   },
 };
 
@@ -61,7 +61,7 @@ export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId
   // A synced athlete may not be in the roster yet: keep showing them instead of switching to someone else
   const selectedPlayer = roster.find((p) => p.player_id === playerId) ?? {
     player_id: playerId,
-    name: `Player #${playerId}`,
+    name: `Jugador #${playerId}`,
     position: null,
     team: '—',
   };
@@ -157,7 +157,7 @@ export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId
                   <div className="flex rounded-xl border border-slate-700 bg-[#0D1527] p-1" role="tablist">
                     {availableViews.map((key) => {
                       const { label: defaultLabel, icon: Icon } = TACTICAL_VIEWS[key];
-                      const label = key === 'heatmap' && (position === 'WR' || position === 'TE') ? 'Receiving Zones' : defaultLabel;
+                      const label = key === 'heatmap' && (position === 'WR' || position === 'TE') ? 'Zonas de Recepción' : defaultLabel;
                       return (
                         <button
                           key={key}
@@ -224,12 +224,12 @@ export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId
             <div className="flex items-center gap-2">
               <Info className="h-4 w-4 text-sky-400" />
               <span>
-                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo y Recepción, Route Tree y Esquemas Man vs Zone).
+                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo y Recepción, Árbol de Rutas y Esquemas Personal vs Zona).
               </span>
             </div>
             {(position === 'WR' || position === 'TE') && (
               <span className="text-emerald-400">
-                Receiving Zones, Route Tree y Man vs Zone activos ({position})
+                Zonas de Recepción, Árbol de Rutas y Personal vs Zona activos ({position})
               </span>
             )}
           </div>

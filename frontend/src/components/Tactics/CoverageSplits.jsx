@@ -2,8 +2,14 @@ import { usePlayerCoverage } from '../../hooks/useTacticsData.js';
 import { SourceBadge, TacticsPlaceholder } from './TacticsUI.jsx';
 
 const SCHEMES = {
-  man: { label: 'Man Coverage', short: 'Man', color: '#0066FF' },
-  zone: { label: 'Zone Coverage', short: 'Zone', color: '#00D2FF' },
+  man: { label: 'Cobertura Personal', short: 'Personal', color: '#0066FF' },
+  zone: { label: 'Cobertura en Zona', short: 'Zona', color: '#00D2FF' },
+};
+
+const ADVANTAGE_LABELS = {
+  FAVORABLE: 'FAVORABLE',
+  NEUTRAL: 'NEUTRAL',
+  UNFAVORABLE: 'DESFAVORABLE',
 };
 
 const ADVANTAGE_STYLES = {
@@ -47,12 +53,12 @@ export default function CoverageSplits({ playerId }) {
           {summary?.tactical_advantage && (
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Matchup Advantage:
+                Ventaja del Duelo:
               </span>
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${advantageBadgeClass}`}
               >
-                {summary.tactical_advantage}
+                {ADVANTAGE_LABELS[summary.tactical_advantage] ?? summary.tactical_advantage}
               </span>
             </div>
           )}
@@ -60,13 +66,13 @@ export default function CoverageSplits({ playerId }) {
           <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
             {summary?.projected_catch_rate != null && (
               <div>
-                <span className="text-slate-400">Projected Catch: </span>
+                <span className="text-slate-400">Recepción Proyectada: </span>
                 <span className="font-bold text-white">
                   {Number(summary.projected_catch_rate).toFixed(1)}%
                 </span>
                 {summary?.opponent_zone_rate != null && (
                   <span className="ml-1 text-[11px] text-slate-400">
-                    (vs {Number(summary.opponent_zone_rate).toFixed(0)}% Zone)
+                    (vs {Number(summary.opponent_zone_rate).toFixed(0)}% Zona)
                   </span>
                 )}
               </div>
@@ -74,7 +80,7 @@ export default function CoverageSplits({ playerId }) {
 
             {summary?.tactical_edge_boost != null && (
               <div>
-                <span className="text-slate-400">Tactical Edge Boost: </span>
+                <span className="text-slate-400">Ajuste Táctico: </span>
                 <span
                   className={`font-bold ${
                     edgeBoostValue > 0
@@ -94,8 +100,8 @@ export default function CoverageSplits({ playerId }) {
 
       {/* Target share: how often the defense played each scheme when this player was targeted */}
       <div>
-        <p className="mb-1 text-xs uppercase tracking-wide text-slate-400">Target share</p>
-        <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label="Target share by coverage">
+        <p className="mb-1 text-xs uppercase tracking-wide text-slate-400">Distribución de objetivos</p>
+        <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label="Distribución de objetivos por cobertura">
           {splits.map((s) => (
             <div
               key={s.coverage_type}
@@ -126,13 +132,13 @@ export default function CoverageSplits({ playerId }) {
                 <h4 className="text-sm font-semibold" style={{ color: scheme.color }}>{scheme.label}</h4>
                 {isPreferred && (
                   <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-[#00E676]">
-                    Best matchup
+                    Mejor emparejamiento
                   </span>
                 )}
               </header>
 
               <p className="mt-3 text-3xl font-bold">{s.catch_rate.toFixed(1)}%</p>
-              <p className="text-xs text-slate-400">catch rate</p>
+              <p className="text-xs text-slate-400">tasa de recepción</p>
 
               {/* Catch rate bar on a 0-100% scale */}
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
@@ -140,8 +146,8 @@ export default function CoverageSplits({ playerId }) {
               </div>
 
               <dl className="mt-3 grid grid-cols-2 gap-2 text-center text-sm">
-                <div><dt className="text-xs text-slate-400">Targets</dt><dd>{s.targets}</dd></div>
-                <div><dt className="text-xs text-slate-400">Receptions</dt><dd>{s.receptions}</dd></div>
+                <div><dt className="text-xs text-slate-400">Objetivos</dt><dd>{s.targets}</dd></div>
+                <div><dt className="text-xs text-slate-400">Recepciones</dt><dd>{s.receptions}</dd></div>
               </dl>
             </article>
           );

@@ -188,7 +188,7 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
               >
                 {propsData.map((p) => (
                   <option key={p.prop_id} value={p.prop_id}>
-                    {p.player_name} ({p.team_abbreviation}) — Over {p.line_over} {formatBetType(p.bet_type)} ({p.american_odds || formatAmericanOdds(p.odds_over)})
+                    {p.player_name} ({p.team_abbreviation}) — Más de {p.line_over} {formatBetType(p.bet_type)} ({p.american_odds || formatAmericanOdds(p.odds_over)})
                   </option>
                 ))}
               </select>
@@ -206,7 +206,7 @@ export default function AddBetModal({ isOpen, onClose, prop, propsData = [], onB
             <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
               <span>{activeProp.player_position} • {activeProp.team_name}</span>
               <span className={`font-mono font-bold ${activeProp.calculated_edge >= 0 ? 'text-edge-positive' : 'text-rose-400'}`}>
-                {activeProp.calculated_edge > 0 ? `+${activeProp.calculated_edge}%` : `${activeProp.calculated_edge}%`} EDGE
+                {activeProp.calculated_edge > 0 ? `+${activeProp.calculated_edge}%` : `${activeProp.calculated_edge}%`} VENTAJA
               </span>
             </div>
             <div className="font-display text-base font-bold text-white">

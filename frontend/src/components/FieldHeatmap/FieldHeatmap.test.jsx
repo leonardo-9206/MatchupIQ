@@ -11,15 +11,15 @@ describe('FieldHeatmap', () => {
 
     const lanes = screen.getAllByRole('button');
     expect(lanes).toHaveLength(5);
-    expect(screen.getByLabelText('Middle: Attempts 68')).toBeInTheDocument();
+    expect(screen.getByLabelText('Centro: Intentos 68')).toBeInTheDocument();
   });
 
   it('shows the zone breakdown on hover', () => {
     render(<FieldHeatmap data={pacheco} metric="success_rate" />);
 
-    fireEvent.mouseEnter(screen.getByLabelText('Left Tackle: Success % 64.3%'));
+    fireEvent.mouseEnter(screen.getByLabelText('Tackle Izquierdo: Éxito % 64.3%'));
 
-    expect(screen.getByText('Left Tackle')).toBeInTheDocument();
+    expect(screen.getByText('Tackle Izquierdo')).toBeInTheDocument();
     expect(screen.getByText('215')).toBeInTheDocument(); // yards
     // 42 of 190 total attempts
     expect(screen.getByText('22.1%')).toBeInTheDocument();
@@ -37,11 +37,11 @@ describe('FieldHeatmap', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
     const { rerender } = render(<FieldHeatmap playerId={3} metric="attempts" />);
-    expect(await screen.findByLabelText('Middle: Attempts 68')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Centro: Intentos 68')).toBeInTheDocument();
     expect(screen.getByText('Datos de referencia')).toBeInTheDocument();
 
     rerender(<FieldHeatmap playerId={4} metric="attempts" />);
-    expect(await screen.findByLabelText('Middle: Attempts 52')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Centro: Intentos 52')).toBeInTheDocument();
     expect(fetch).toHaveBeenLastCalledWith(expect.stringContaining('player_id=4'), expect.any(Object));
   });
 
@@ -56,6 +56,6 @@ describe('FieldHeatmap', () => {
   it('shows an empty state for players without heatmap data', () => {
     render(<FieldHeatmap data={[]} />);
 
-    expect(screen.getByText('No tactical data for this player.')).toBeInTheDocument();
+    expect(screen.getByText('No hay datos tácticos para este jugador.')).toBeInTheDocument();
   });
 });
