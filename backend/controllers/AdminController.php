@@ -109,6 +109,8 @@ class AdminController
                 'events_processed'   => $propsSynced['events_processed'] ?? 0,
                 'expires_at'         => date('Y-m-d H:i:s', time() + 900),
             ], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Refresh Odds Error: ' . $e->getMessage());
             Response::error('Internal server error during odds refresh.', 500);
@@ -132,6 +134,8 @@ class AdminController
                 'triggered_by' => $adminUser['email'],
                 'benchmark_ms' => $executionTimeMs,
             ]), 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController ESPN Sync Error: ' . $e->getMessage());
             Response::error('Internal server error during ESPN synchronization.', 500);
@@ -169,6 +173,8 @@ class AdminController
                     'status' => 'connected',
                 ],
             ], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Database Stats Error: ' . $e->getMessage());
             Response::error('Failed to retrieve database metrics.', 500);
@@ -193,6 +199,8 @@ class AdminController
                 'total' => count($teams),
                 'teams' => $teams,
             ], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController List Teams Error: ' . $e->getMessage());
             Response::error('Failed to retrieve teams catalog.', 500);
@@ -235,6 +243,8 @@ class AdminController
             );
 
             Response::success('Team created successfully.', ['team' => $team->toArray()], 201);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Create Team Error: ' . $e->getMessage());
             Response::error('Failed to create team.', 500);
@@ -276,6 +286,8 @@ class AdminController
             }
 
             Response::success('Team updated successfully.', ['team' => $updated->toArray()], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Update Team Error: ' . $e->getMessage());
             Response::error('Failed to update team.', 500);
@@ -308,6 +320,8 @@ class AdminController
             }
             error_log('AdminController Delete Team PDO Error: ' . $e->getMessage());
             Response::error('Failed to delete team.', 500);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Delete Team Error: ' . $e->getMessage());
             Response::error('Failed to delete team.', 500);
@@ -332,6 +346,8 @@ class AdminController
                 'total'   => count($players),
                 'players' => $players,
             ], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController List Players Error: ' . $e->getMessage());
             Response::error('Failed to retrieve players catalog.', 500);
@@ -374,6 +390,8 @@ class AdminController
             );
 
             Response::success('Player created successfully.', ['player' => $player->toArray()], 201);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Create Player Error: ' . $e->getMessage());
             Response::error('Failed to create player.', 500);
@@ -415,6 +433,8 @@ class AdminController
             }
 
             Response::success('Player updated successfully.', ['player' => $updated->toArray()], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Update Player Error: ' . $e->getMessage());
             Response::error('Failed to update player.', 500);
@@ -447,6 +467,8 @@ class AdminController
             }
             error_log('AdminController Delete Player PDO Error: ' . $e->getMessage());
             Response::error('Failed to delete player.', 500);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('AdminController Delete Player Error: ' . $e->getMessage());
             Response::error('Failed to delete player.', 500);
@@ -455,7 +477,7 @@ class AdminController
 
     private function getJsonBody(): array
     {
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         $decoded = json_decode($raw ?: '', true);
         if (is_array($decoded)) {
             return $decoded;

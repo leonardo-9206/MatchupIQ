@@ -44,6 +44,8 @@ class PropsController
                 ],
                 'props'  => $enrichedProps,
             ], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Props Controller Error: ' . $e->getMessage());
             Response::error('Failed to retrieve props.', 500);
@@ -56,14 +58,14 @@ class PropsController
      */
     public function show(): void
     {
-        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        $id = isset($_GET['id']) ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : false;
 
-        if (!$id) {
+        if (!$id || $id <= 0) {
             Response::error('A valid integer "id" parameter is required.', 400);
         }
 
         try {
-            $prop = $this->propRepository->findById($id);
+            $prop = $this->propRepository->findById((int) $id);
 
             if (!$prop) {
                 Response::error('Prop not found.', 404);
@@ -73,6 +75,8 @@ class PropsController
             $enriched = $this->propEnrichmentService->enrichProp($prop, null, $peerProps);
 
             Response::success('Prop retrieved successfully.', ['prop' => $enriched], 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('Props Controller Show Error: ' . $e->getMessage());
             Response::error('Failed to retrieve prop details.', 500);
@@ -85,7 +89,7 @@ class PropsController
      */
     public function calculateCustomEdge(): void
     {
-        $raw = file_get_contents('php://input');
+        $raw = Response::readRawInput();
         $input = json_decode($raw ?: '', true) ?: [];
 
         $validator = Validator::make($input, [

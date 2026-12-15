@@ -140,9 +140,14 @@ class GameLogRepository implements GameLogRepositoryInterface
         }
 
         try {
-            $stmt = $this->getDb()->prepare(
-                "SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :table_name LIMIT 1"
-            );
+            $db = $this->getDb();
+            if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                $stmt = $db->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :table_name LIMIT 1");
+            } else {
+                $stmt = $db->prepare(
+                    "SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :table_name LIMIT 1"
+                );
+            }
             $stmt->bindValue(':table_name', $tableName, PDO::PARAM_STR);
             $stmt->execute();
             return $this->tableExistsCache[$tableName] = (bool) $stmt->fetchColumn();

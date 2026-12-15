@@ -885,7 +885,7 @@ class EspnApiService
     /**
      * Executes standard HTTP GET cURL request with timeout and browser agent.
      */
-    private function executeCurl(string $url): array
+    protected function executeCurl(string $url): array
     {
         $ch = curl_init();
         curl_setopt_array($ch, [

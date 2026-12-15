@@ -86,24 +86,26 @@ class CorsMiddleware
         $allowedOrigins = self::getAllowedOrigins();
         $isAllowedOrigin = $origin !== '' && in_array($origin, $allowedOrigins, true);
 
-        if ($isAllowedOrigin) {
-            header("Access-Control-Allow-Origin: {$origin}");
-            header('Vary: Origin');
-            header('Access-Control-Allow-Credentials: true');
-        }
+        if (!headers_sent()) {
+            if ($isAllowedOrigin) {
+                header("Access-Control-Allow-Origin: {$origin}");
+                header('Vary: Origin');
+                header('Access-Control-Allow-Credentials: true');
+            }
 
-        header('Access-Control-Max-Age: 86400'); // Cache preflight for 24 hours
-        header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS');
-        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin');
+            header('Access-Control-Max-Age: 86400'); // Cache preflight for 24 hours
+            header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS');
+            header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin');
+        }
 
         // Handle preflight OPTIONS request
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-            if ($origin !== '' && !$isAllowedOrigin) {
-                http_response_code(403);
-                exit();
+            $status = ($origin !== '' && !$isAllowedOrigin) ? 403 : 200;
+            if (class_exists('Response') && Response::$throwOnSend) {
+                throw new ResponseSentException($status, ['allowed' => $isAllowedOrigin]);
             }
 
-            http_response_code(200);
+            http_response_code($status);
             exit();
         }
     }
