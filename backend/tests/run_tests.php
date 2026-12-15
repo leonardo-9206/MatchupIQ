@@ -1,4 +1,11 @@
 <?php
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => 'error', 'message' => 'Forbidden. CLI access only.']);
+    exit(1);
+}
+
 /**
  * MatchupIQ — Backend Automated Integration Test Suite
  * Evaluates Sprint 1, Sprint 2, Sprint 3 & Sprint 4 Backend requirements:
@@ -203,6 +210,12 @@ class TestRunner
             // Verify session is no longer valid
             $meAfterLogout = $this->request('GET', '/api/auth/me.php', null, true);
             $this->assert("Access after logout is rejected with 401 Unauthorized", $meAfterLogout['code'] === 401);
+
+            // Cleanup temporary test user to keep DB clean
+            require_once __DIR__ . '/../config/Database.php';
+            $cleanupDb = Database::getInstance()->getConnection();
+            $delUserStmt = $cleanupDb->prepare("DELETE FROM users WHERE email = :email");
+            $delUserStmt->execute([':email' => $uniqueEmail]);
         }
 
         // ==========================================
@@ -247,6 +260,18 @@ class TestRunner
             $this->assert("Custom edge calculation returns positive +EV recommendation", 
                 ($customEdge['json']['data']['analysis']['calculated_edge'] ?? 0) > 0);
 
+            // Negative American odds verification (EdgeCalculatorService)
+            require_once __DIR__ . '/../services/EdgeCalculatorService.php';
+            $edgeSvc = new EdgeCalculatorService();
+            $negImplied = round($edgeSvc->calculateImpliedProbability(-110.0), 2);
+            $this->assert("EdgeCalculatorService computes -110 American odds as 52.38% implied probability",
+                $negImplied === 52.38);
+
+            // Backup Prop 1 before relational synchronization verification
+            require_once __DIR__ . '/../config/Database.php';
+            $testDb = Database::getInstance()->getConnection();
+            $originalProp1 = $testDb->query("SELECT * FROM props WHERE prop_id = 1")->fetch(\PDO::FETCH_ASSOC);
+
             // Relational synchronization verification: OddsApiService::syncOddsToProps
             require_once __DIR__ . '/../services/OddsApiService.php';
             $oddsService = new OddsApiService();
@@ -279,6 +304,21 @@ class TestRunner
             $this->assert("GET /api/props/show.php?id=1 reflects synchronized line threshold (275.5)",
                 (float) ($syncedPropCheck['json']['data']['prop']['line_over'] ?? 0) === 275.5);
 
+            // Restore Prop 1 to its original state
+            if ($originalProp1) {
+                $restorePropStmt = $testDb->prepare(
+                    "UPDATE props SET game_id = ?, line_over = ?, odds_over = ?, odds_under = ?, calculated_edge = ?, updated_at = ? WHERE prop_id = 1"
+                );
+                $restorePropStmt->execute([
+                    $originalProp1['game_id'],
+                    $originalProp1['line_over'],
+                    $originalProp1['odds_over'],
+                    $originalProp1['odds_under'],
+                    $originalProp1['calculated_edge'],
+                    $originalProp1['updated_at'],
+                ]);
+            }
+
             // ESPN API Gamelog Ingestion Verification
             require_once __DIR__ . '/../services/EspnApiService.php';
             $espnService = new EspnApiService();
@@ -310,19 +350,23 @@ class TestRunner
             $this->assert("EspnApiService::parseRecentLogs correctly extracts opponent and stat value",
                 count($parsedLogs) === 1 && ($parsedLogs[0]['stat_value'] ?? 0) === 310.0 && ($parsedLogs[0]['opponent_abbr'] ?? '') === 'LVR');
 
-            // Backup Player 1 real logs to prevent destructive overwriting of curated ESPN logs
-            $testDb = Database::getInstance()->getConnection();
+            // Backup Player 1 real logs and stat_average to prevent destructive overwriting
             $existingMahomesLogs = $testDb->query("SELECT * FROM player_game_logs WHERE player_id = 1")->fetchAll(\PDO::FETCH_ASSOC);
+            $originalMahomesAvg = $testDb->query("SELECT stat_average FROM players WHERE player_id = 1")->fetchColumn();
 
             $ingestedCount = $espnService->ingestLogsForPlayer(1, $parsedLogs);
             $this->assert("EspnApiService::ingestLogsForPlayer stores record in player_game_logs", $ingestedCount === 1);
 
+            // Restore Player 1 game logs and original stat_average
+            $testDb->prepare("DELETE FROM player_game_logs WHERE player_id = 1")->execute();
             if (!empty($existingMahomesLogs)) {
-                $testDb->prepare("DELETE FROM player_game_logs WHERE player_id = 1")->execute();
                 $restoreStmt = $testDb->prepare("INSERT INTO player_game_logs (player_id, opponent_abbr, stat_type, stat_value, game_date, is_home) VALUES (?, ?, ?, ?, ?, ?)");
                 foreach ($existingMahomesLogs as $el) {
                     $restoreStmt->execute([$el['player_id'], $el['opponent_abbr'], $el['stat_type'], $el['stat_value'], $el['game_date'], $el['is_home']]);
                 }
+            }
+            if ($originalMahomesAvg !== false) {
+                $testDb->prepare("UPDATE players SET stat_average = ? WHERE player_id = 1")->execute([$originalMahomesAvg]);
             }
         }
 
@@ -414,6 +458,10 @@ class TestRunner
             $this->assert("Bet Tracker response includes summary performance metrics (ROI, Win Rate)", 
                 isset($trackerList['json']['data']['metrics']['roi_percentage'], $trackerList['json']['data']['metrics']['win_rate']));
 
+            // Validate invalid status filter on index
+            $badTrackerStatus = $this->request('GET', '/api/tracker/index.php?status=invalid_status', null, true);
+            $this->assert("GET /api/tracker/index.php with invalid status returns 422 Unprocessable", $badTrackerStatus['code'] === 422);
+
             // Create a new bet for User 1
             $createBet = $this->request('POST', '/api/tracker/create.php', [
                 'prop_id'      => 1,
@@ -423,18 +471,28 @@ class TestRunner
             ], true);
             $this->assert("POST /api/tracker/create.php logs bet with 201 Created", $createBet['code'] === 201);
             $createdBetId = $createBet['json']['data']['bet']['bet_id'] ?? null;
-            $this->assert("Bet record is successfully created with valid bet_id", $createdBetId !== null);
+            $this->assert("Bet record is successfully created with valid bet_id and opponent_abbreviation",
+                $createdBetId !== null && isset($createBet['json']['data']['bet']['opponent_abbreviation'], $createBet['json']['data']['bet']['player_position']));
 
-            // Update bet status (e.g. mark as won)
+            // Partial updates: status-only preserves notes; notes-only preserves status
             if ($createdBetId) {
-                $updateBet = $this->request('POST', '/api/tracker/update.php', [
+                $updateStatusOnly = $this->request('POST', '/api/tracker/update.php', [
                     'bet_id' => $createdBetId,
-                    'status' => 'won',
-                    'notes'  => 'Updated to won during integration test'
+                    'status' => 'won'
                 ], true);
-                $this->assert("POST /api/tracker/update.php updates status with 200 OK", $updateBet['code'] === 200);
-                $this->assert("Bet status is accurately updated to 'won'", 
-                    ($updateBet['json']['data']['bet']['status'] ?? '') === 'won');
+                $this->assert("POST /api/tracker/update.php updates status-only with 200 OK", $updateStatusOnly['code'] === 200);
+                $this->assert("Status-only update sets status='won' and preserves existing notes",
+                    ($updateStatusOnly['json']['data']['bet']['status'] ?? '') === 'won'
+                    && ($updateStatusOnly['json']['data']['bet']['notes'] ?? '') === 'Sprint 3 Integration Test Bet');
+
+                $updateNotesOnly = $this->request('PUT', '/api/tracker/update.php', [
+                    'bet_id' => $createdBetId,
+                    'notes'  => 'Updated notes while preserving won status'
+                ], true);
+                $this->assert("Notes-only update updates notes and preserves status='won'",
+                    $updateNotesOnly['code'] === 200
+                    && ($updateNotesOnly['json']['data']['bet']['status'] ?? '') === 'won'
+                    && ($updateNotesOnly['json']['data']['bet']['notes'] ?? '') === 'Updated notes while preserving won status');
 
                 // BOLA Protection Test: Logout User 1, Login User 2 (Admin) and try to modify or delete User 1's bet
                 $this->request('POST', '/api/auth/logout.php', null, true);
@@ -458,17 +516,15 @@ class TestRunner
                     $this->assert("OWASP BOLA: User 2 attempting to delete User 1's bet is rejected with 404/Access Denied", 
                         $bolaDelete['code'] === 404);
 
-                    // Re-login User 1 and clean up the bet
+                    // Re-login User 1 and clean up the bet via `id` query parameter
                     $this->request('POST', '/api/auth/logout.php', null, true);
                     $this->request('POST', '/api/auth/login.php', [
                         'email' => 'rodrigo@matchupiq.com',
                         'password' => 'Password123!'
                     ], true);
 
-                    $legitDelete = $this->request('POST', '/api/tracker/delete.php', [
-                        'bet_id' => $createdBetId
-                    ], true);
-                    $this->assert("Legitimate owner deleting their own bet returns 200 OK", $legitDelete['code'] === 200);
+                    $legitDelete = $this->request('DELETE', "/api/tracker/delete.php?id={$createdBetId}", null, true);
+                    $this->assert("Legitimate owner deleting their own bet via ?id= returns 200 OK", $legitDelete['code'] === 200);
                 }
             }
         }
@@ -650,6 +706,8 @@ class TestRunner
         } else {
             echo "\n RESULT: SOME TESTS FAILED. PLEASE REVIEW OUTPUT ABOVE.\n\n";
         }
+
+        exit($this->failed > 0 ? 1 : 0);
     }
 }
 

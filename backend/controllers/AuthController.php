@@ -1,23 +1,22 @@
 <?php
 /**
  * AuthController
- * Handles authentication business logic: registration, login, logout, and session verification.
- * Adheres to OWASP recommendations: Bcrypt hashing, session fixation prevention, and input sanitization.
- * Employs Validator middleware for centralized, decoupled request validation.
+ * Thin HTTP orchestrator for authentication: registration, login, logout, and session verification.
+ * Delegates persistence to UserRepositoryInterface and validation to Validator middleware.
  */
 
-require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../repositories/UserRepository.php';
 require_once __DIR__ . '/../middlewares/AuthMiddleware.php';
 require_once __DIR__ . '/../middlewares/Validator.php';
 require_once __DIR__ . '/../config/Response.php';
 
 class AuthController
 {
-    private User $userModel;
+    private UserRepositoryInterface $userRepository;
 
-    public function __construct()
+    public function __construct(?UserRepositoryInterface $userRepository = null)
     {
-        $this->userModel = new User();
+        $this->userRepository = $userRepository ?? new UserRepository();
     }
 
     /**
@@ -28,7 +27,6 @@ class AuthController
     {
         $input = $this->getJsonInput();
 
-        // Centralized input validation via Validator service
         $validator = Validator::make($input, [
             'full_name' => 'required|min:3',
             'email'     => 'required|email',
@@ -40,23 +38,19 @@ class AuthController
         }
 
         $validated = $validator->validated();
-        $fullName = $validated['full_name'];
-        $email = $validated['email'];
-        $password = $input['password'];
+        $fullName = (string) $validated['full_name'];
+        $email = (string) $validated['email'];
+        $password = (string) $input['password'];
 
-        // Check for duplicate email
-        if ($this->userModel->emailExists($email)) {
+        if ($this->userRepository->emailExists($email)) {
             Response::error('The provided email is already registered.', 409);
         }
 
-        // Secure password hashing with Bcrypt (cost 12)
         $passwordHash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 
-        // Persist user with default role (2 = 'user')
         try {
-            $userId = $this->userModel->create($fullName, $email, $passwordHash, 2);
+            $userId = $this->userRepository->create($fullName, $email, $passwordHash, 2);
 
-            // Establish secure session for seamless onboarding
             AuthMiddleware::initSession();
             session_regenerate_id(true);
 
@@ -66,13 +60,16 @@ class AuthController
             $_SESSION['full_name'] = $fullName;
             $_SESSION['email'] = $email;
 
+            $userDto = new User(
+                userId: $userId,
+                roleId: 2,
+                fullName: $fullName,
+                email: $email,
+                roleName: 'user'
+            );
+
             Response::success('User registered and authenticated successfully.', [
-                'user' => [
-                    'user_id' => $userId,
-                    'full_name' => $fullName,
-                    'email' => $email,
-                    'role_name' => 'user'
-                ]
+                'user' => $userDto->toArray(),
             ], 201);
         } catch (Throwable $e) {
             error_log('Registration Error: ' . $e->getMessage());
@@ -88,7 +85,6 @@ class AuthController
     {
         $input = $this->getJsonInput();
 
-        // Centralized validation for login credentials
         $validator = Validator::make($input, [
             'email'    => 'required|email',
             'password' => 'required'
@@ -99,34 +95,26 @@ class AuthController
         }
 
         $validated = $validator->validated();
-        $email = $validated['email'];
-        $password = $input['password'];
+        $email = (string) $validated['email'];
+        $password = (string) $input['password'];
 
-        $user = $this->userModel->findByEmail($email);
+        $user = $this->userRepository->findByEmail($email);
 
-        // Mitigate timing attacks and user enumeration with identical generic error
-        if (!$user || !password_verify($password, $user['password_hash'])) {
+        if (!$user || $user->passwordHash === null || !password_verify($password, $user->passwordHash)) {
             Response::error('Invalid email or password.', 401);
         }
 
-        // Initialize session and regenerate ID to prevent Session Fixation attacks
         AuthMiddleware::initSession();
         session_regenerate_id(true);
 
-        $_SESSION['user_id'] = (int) $user['user_id'];
-        $_SESSION['role_id'] = (int) $user['role_id'];
-        $_SESSION['role_name'] = (string) $user['role_name'];
-        $_SESSION['full_name'] = (string) $user['full_name'];
-        $_SESSION['email'] = (string) $user['email'];
+        $_SESSION['user_id'] = $user->userId;
+        $_SESSION['role_id'] = $user->roleId;
+        $_SESSION['role_name'] = $user->roleName;
+        $_SESSION['full_name'] = $user->fullName;
+        $_SESSION['email'] = $user->email;
 
         Response::success('Login successful.', [
-            'user' => [
-                'user_id' => (int) $user['user_id'],
-                'full_name' => $user['full_name'],
-                'email' => $user['email'],
-                'role_name' => $user['role_name'],
-                'created_at' => $user['created_at']
-            ]
+            'user' => $user->toArray(),
         ], 200);
     }
 
@@ -136,27 +124,7 @@ class AuthController
      */
     public function logout(): void
     {
-        AuthMiddleware::initSession();
-
-        // Unset session variables
-        $_SESSION = [];
-
-        // Clear session cookie from client
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
-
-        // Destroy session data on server
-        session_destroy();
+        $this->clearSession();
 
         Response::success('Logout successful.', null, 200);
     }
@@ -173,24 +141,40 @@ class AuthController
             Response::error('Unauthorized. No active session found.', 401);
         }
 
-        // Fetch fresh database record to ensure consistency
-        $freshUser = $this->userModel->findById($sessionUser['user_id']);
+        $freshUser = $this->userRepository->findById($sessionUser['user_id']);
 
         if (!$freshUser) {
-            // User was deleted from DB while having active session
-            $this->logout();
+            $this->clearSession();
             Response::error('User account no longer exists.', 401);
         }
 
         Response::success('Active session retrieved.', [
-            'user' => [
-                'user_id' => (int) $freshUser['user_id'],
-                'full_name' => $freshUser['full_name'],
-                'email' => $freshUser['email'],
-                'role_name' => $freshUser['role_name'],
-                'created_at' => $freshUser['created_at']
-            ]
+            'user' => $freshUser->toArray(),
         ], 200);
+    }
+
+    /**
+     * Clears PHP session state and expires the session cookie with matching attributes.
+     */
+    private function clearSession(): void
+    {
+        AuthMiddleware::initSession();
+
+        $_SESSION = [];
+
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires'  => time() - 42000,
+                'path'     => $params['path'] ?? '/',
+                'domain'   => $params['domain'] ?? '',
+                'secure'   => (bool) ($params['secure'] ?? false),
+                'httponly' => (bool) ($params['httponly'] ?? true),
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+
+        session_destroy();
     }
 
     /**

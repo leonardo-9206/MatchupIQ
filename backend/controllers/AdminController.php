@@ -1,51 +1,68 @@
 <?php
 /**
  * AdminController
- * Handles administrative system operations, catalog maintenance, and quota-sensitive sync tasks.
+ * Thin HTTP orchestrator for administrative system operations, catalog maintenance, and sync tasks.
  * All actions are strictly guarded by AuthMiddleware::requireRole('admin').
+ * Contains zero raw SQL; all database access is delegated to injected repositories and services.
  */
 
 require_once __DIR__ . '/../services/OddsApiService.php';
 require_once __DIR__ . '/../services/EspnApiService.php';
-require_once __DIR__ . '/../models/Team.php';
-require_once __DIR__ . '/../models/Player.php';
+require_once __DIR__ . '/../repositories/TeamRepository.php';
+require_once __DIR__ . '/../repositories/PlayerRepository.php';
+require_once __DIR__ . '/../repositories/SystemStatsRepository.php';
 require_once __DIR__ . '/../middlewares/AuthMiddleware.php';
 require_once __DIR__ . '/../middlewares/Validator.php';
-require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../config/Response.php';
 
 class AdminController
 {
-    private OddsApiService $oddsService;
-    private EspnApiService $espnService;
-    private Team $teamModel;
-    private Player $playerModel;
+    private ?OddsApiService $oddsService;
+    private ?EspnApiService $espnService;
+    private TeamRepositoryInterface $teamRepository;
+    private PlayerRepositoryInterface $playerRepository;
+    private SystemStatsRepositoryInterface $systemStatsRepository;
 
-    public function __construct()
+    public function __construct(
+        ?OddsApiService $oddsService = null,
+        ?EspnApiService $espnService = null,
+        ?TeamRepositoryInterface $teamRepository = null,
+        ?PlayerRepositoryInterface $playerRepository = null,
+        ?SystemStatsRepositoryInterface $systemStatsRepository = null
+    ) {
+        $this->oddsService = $oddsService;
+        $this->espnService = $espnService;
+        $this->teamRepository = $teamRepository ?? new TeamRepository();
+        $this->playerRepository = $playerRepository ?? new PlayerRepository();
+        $this->systemStatsRepository = $systemStatsRepository ?? new SystemStatsRepository();
+    }
+
+    private function getOddsService(): OddsApiService
     {
-        $this->oddsService = new OddsApiService();
-        $this->espnService = new EspnApiService();
-        $this->teamModel = new Team();
-        $this->playerModel = new Player();
+        if ($this->oddsService === null) {
+            $this->oddsService = new OddsApiService();
+        }
+        return $this->oddsService;
+    }
+
+    private function getEspnService(): EspnApiService
+    {
+        if ($this->espnService === null) {
+            $this->espnService = new EspnApiService();
+        }
+        return $this->espnService;
     }
 
     /**
      * Forces an on-demand synchronization with The Odds API and updates local MySQL cache
      * as well as the relational `props` table with recalculated Value Edge metrics.
-     * Restricted strictly to administrators to prevent depletion of monthly API quotas.
      * Route: POST /api/admin/odds/refresh.php
      */
     public function refreshOdds(): void
     {
-        // 1. RBAC Guard: Verify session and require 'admin' role
         $adminUser = AuthMiddleware::requireRole('admin');
 
-        // 2. Parse payload (JSON body or form data)
-        $rawInput = file_get_contents('php://input');
-        $data = json_decode($rawInput, true);
-        if (!is_array($data)) {
-            $data = $_POST;
-        }
+        $data = $this->getJsonBody();
 
         $sport = isset($data['sport']) && is_string($data['sport']) && trim($data['sport']) !== ''
             ? trim($data['sport'])
@@ -58,10 +75,12 @@ class AdminController
         $startTime = microtime(true);
 
         try {
-            // Force refresh bypasses local cache, hits external API via cURL, and syncs relational props
-            $result = $this->oddsService->getOdds($sport, $markets, true);
-            $playerPropsSync = $this->oddsService->syncAllLivePlayerProps($sport);
-            $this->espnService->syncDefensiveRankings();
+            $oddsService = $this->getOddsService();
+            $espnService = $this->getEspnService();
+
+            $result = $oddsService->getOdds($sport, $markets, true);
+            $playerPropsSync = $oddsService->syncAllLivePlayerProps($sport);
+            $espnService->syncDefensiveRankings();
 
             $executionTimeMs = round((microtime(true) - $startTime) * 1000, 2);
 
@@ -77,7 +96,7 @@ class AdminController
             $propsSynced = [
                 'updated'          => ($result['props_synced']['updated'] ?? 0) + $playerPropsSync['updated'],
                 'inserted'         => ($result['props_synced']['inserted'] ?? 0) + $playerPropsSync['inserted'],
-                'events_processed' => max($result['props_synced']['events_processed'] ?? 0, $playerPropsSync['events_processed'])
+                'events_processed' => max($result['props_synced']['events_processed'] ?? 0, $playerPropsSync['events_processed']),
             ];
 
             Response::success('The Odds API cache and relational props synchronized successfully.', [
@@ -90,81 +109,51 @@ class AdminController
                 'props_updated'      => $propsSynced['updated'] ?? 0,
                 'props_inserted'     => $propsSynced['inserted'] ?? 0,
                 'events_processed'   => $propsSynced['events_processed'] ?? 0,
-                'expires_at'         => date('Y-m-d H:i:s', time() + 900)
+                'expires_at'         => date('Y-m-d H:i:s', time() + 900),
             ], 200);
-
         } catch (Throwable $e) {
             error_log('AdminController Refresh Odds Error: ' . $e->getMessage());
-            Response::error('Internal server error during odds refresh: ' . $e->getMessage(), 500);
+            Response::error('Internal server error during odds refresh.', 500);
         }
     }
 
     /**
      * Triggers live ingestion of recent game logs and athlete catalog expansion from ESPN API.
      * Route: POST /api/admin/espn/sync.php
-     * Access: Administrator role only
      */
     public function syncEspnData(): void
     {
-        // 1. RBAC Guard: Verify session and require 'admin' role
         $adminUser = AuthMiddleware::requireRole('admin');
-
         $startTime = microtime(true);
 
         try {
-            $result = $this->espnService->syncAllPresetAthletes(5);
+            $result = $this->getEspnService()->syncAllPresetAthletes(5);
             $executionTimeMs = round((microtime(true) - $startTime) * 1000, 2);
 
             Response::success('ESPN athlete game logs synchronized successfully.', array_merge($result, [
                 'triggered_by' => $adminUser['email'],
-                'benchmark_ms' => $executionTimeMs
+                'benchmark_ms' => $executionTimeMs,
             ]), 200);
-
         } catch (Throwable $e) {
             error_log('AdminController ESPN Sync Error: ' . $e->getMessage());
-            Response::error('Internal server error during ESPN synchronization: ' . $e->getMessage(), 500);
+            Response::error('Internal server error during ESPN synchronization.', 500);
         }
     }
 
     /**
      * Retrieves database health metrics, table row counts, and sync status for the admin panel.
      * Route: GET /api/admin/stats.php
-     * Access: Administrator role only
      */
     public function getDatabaseStats(): void
     {
-        // 1. RBAC Guard: Verify session and require 'admin' role
         $adminUser = AuthMiddleware::requireRole('admin');
-
         $startTime = microtime(true);
 
         try {
-            $db = Database::getInstance()->getConnection();
-
-            // Measure database ping latency
-            $pingStart = microtime(true);
-            $db->query("SELECT 1")->fetchColumn();
-            $pingMs = round((microtime(true) - $pingStart) * 1000, 2);
-
-            // Fetch table counts
-            $counts = [
-                'users'            => (int) $db->query("SELECT COUNT(*) FROM users")->fetchColumn(),
-                'players'          => (int) $db->query("SELECT COUNT(*) FROM players")->fetchColumn(),
-                'teams'            => (int) $db->query("SELECT COUNT(*) FROM teams")->fetchColumn(),
-                'games'            => (int) $db->query("SELECT COUNT(*) FROM games")->fetchColumn(),
-                'props'            => (int) $db->query("SELECT COUNT(*) FROM props")->fetchColumn(),
-                'bet_tracker'      => (int) $db->query("SELECT COUNT(*) FROM bet_tracker")->fetchColumn(),
-                'player_game_logs' => (int) $db->query("SELECT COUNT(*) FROM player_game_logs")->fetchColumn(),
-                'player_heatmaps'  => (int) $db->query("SELECT COUNT(*) FROM player_heatmaps")->fetchColumn(),
-                'coverage_splits'  => (int) $db->query("SELECT COUNT(*) FROM coverage_splits")->fetchColumn(),
-            ];
-
-            // Cache & Sync indicators
-            $latestCacheStmt = $db->query("SELECT fetched_at, expires_at FROM odds_cache ORDER BY fetched_at DESC LIMIT 1");
-            $latestCache = $latestCacheStmt->fetch(PDO::FETCH_ASSOC);
-
-            $latestLogStmt = $db->query("SELECT MAX(game_date) AS latest_game FROM player_game_logs");
-            $latestLog = $latestLogStmt->fetch(PDO::FETCH_ASSOC);
+            $pingMs = $this->systemStatsRepository->measurePingMs();
+            $counts = $this->systemStatsRepository->getTableRowCounts();
+            $oddsCache = $this->systemStatsRepository->getLatestOddsCacheStatus();
+            $latestGameDate = $this->systemStatsRepository->getLatestGameLogDate();
 
             $executionTimeMs = round((microtime(true) - $startTime) * 1000, 2);
 
@@ -173,23 +162,18 @@ class AdminController
                 'ping_ms'      => $pingMs,
                 'benchmark_ms' => $executionTimeMs,
                 'counts'       => $counts,
-                'odds_cache'   => [
-                    'active'     => !empty($latestCache),
-                    'fetched_at' => $latestCache['fetched_at'] ?? null,
-                    'expires_at' => $latestCache['expires_at'] ?? null,
-                ],
+                'odds_cache'   => $oddsCache,
                 'espn_sync'    => [
-                    'latest_game_date' => $latestLog['latest_game'] ?? null,
+                    'latest_game_date' => $latestGameDate,
                 ],
                 'database'     => [
                     'engine' => 'MySQL / TiDB Cloud',
                     'status' => 'connected',
-                ]
+                ],
             ], 200);
-
         } catch (Throwable $e) {
             error_log('AdminController Database Stats Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve database metrics: ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve database metrics.', 500);
         }
     }
 
@@ -202,10 +186,14 @@ class AdminController
         AuthMiddleware::requireRole('admin');
 
         try {
-            $teams = $this->teamModel->getAll();
+            $teams = array_map(
+                static fn(Team $team) => $team->toArray(),
+                $this->teamRepository->getAll()
+            );
+
             Response::success('Teams retrieved successfully.', [
                 'total' => count($teams),
-                'teams' => $teams
+                'teams' => $teams,
             ], 200);
         } catch (Throwable $e) {
             error_log('AdminController List Teams Error: ' . $e->getMessage());
@@ -237,18 +225,18 @@ class AdminController
         $sportId = (int) $data['sport_id'];
 
         try {
-            if (!$this->teamModel->sportExists($sportId)) {
+            if (!$this->teamRepository->sportExists($sportId)) {
                 Response::error('The specified sport_id does not exist.', 422, ['sport_id' => ['Invalid sport_id.']]);
             }
 
-            $team = $this->teamModel->create(
+            $team = $this->teamRepository->create(
                 $sportId,
                 (string) $data['name'],
                 (string) $data['abbreviation'],
                 (int) $data['defensive_rank']
             );
 
-            Response::success('Team created successfully.', ['team' => $team], 201);
+            Response::success('Team created successfully.', ['team' => $team->toArray()], 201);
         } catch (Throwable $e) {
             error_log('AdminController Create Team Error: ' . $e->getMessage());
             Response::error('Failed to create team.', 500);
@@ -280,16 +268,16 @@ class AdminController
         $teamId = (int) $data['team_id'];
 
         try {
-            if (isset($data['sport_id']) && !$this->teamModel->sportExists((int) $data['sport_id'])) {
+            if (isset($data['sport_id']) && !$this->teamRepository->sportExists((int) $data['sport_id'])) {
                 Response::error('The specified sport_id does not exist.', 422, ['sport_id' => ['Invalid sport_id.']]);
             }
 
-            $updated = $this->teamModel->update($teamId, $data);
+            $updated = $this->teamRepository->update($teamId, $data);
             if (!$updated) {
                 Response::error('Team not found.', 404);
             }
 
-            Response::success('Team updated successfully.', ['team' => $updated], 200);
+            Response::success('Team updated successfully.', ['team' => $updated->toArray()], 200);
         } catch (Throwable $e) {
             error_log('AdminController Update Team Error: ' . $e->getMessage());
             Response::error('Failed to update team.', 500);
@@ -310,7 +298,7 @@ class AdminController
         }
 
         try {
-            $deleted = $this->teamModel->delete($teamId);
+            $deleted = $this->teamRepository->delete($teamId);
             if (!$deleted) {
                 Response::error('Team not found.', 404);
             }
@@ -337,10 +325,14 @@ class AdminController
         AuthMiddleware::requireRole('admin');
 
         try {
-            $players = $this->playerModel->getAll();
+            $players = array_map(
+                static fn(Player $player) => $player->toArray(),
+                $this->playerRepository->getAll()
+            );
+
             Response::success('Players retrieved successfully.', [
                 'total'   => count($players),
-                'players' => $players
+                'players' => $players,
             ], 200);
         } catch (Throwable $e) {
             error_log('AdminController List Players Error: ' . $e->getMessage());
@@ -372,18 +364,18 @@ class AdminController
         $teamId = (int) $data['team_id'];
 
         try {
-            if (!$this->playerModel->teamExists($teamId)) {
+            if (!$this->playerRepository->teamExists($teamId)) {
                 Response::error('The specified team_id does not exist.', 422, ['team_id' => ['Invalid team_id.']]);
             }
 
-            $player = $this->playerModel->create(
+            $player = $this->playerRepository->create(
                 $teamId,
                 (string) $data['name'],
                 (string) $data['position'],
                 (float) $data['stat_average']
             );
 
-            Response::success('Player created successfully.', ['player' => $player], 201);
+            Response::success('Player created successfully.', ['player' => $player->toArray()], 201);
         } catch (Throwable $e) {
             error_log('AdminController Create Player Error: ' . $e->getMessage());
             Response::error('Failed to create player.', 500);
@@ -415,16 +407,16 @@ class AdminController
         $playerId = (int) $data['player_id'];
 
         try {
-            if (isset($data['team_id']) && !$this->playerModel->teamExists((int) $data['team_id'])) {
+            if (isset($data['team_id']) && !$this->playerRepository->teamExists((int) $data['team_id'])) {
                 Response::error('The specified team_id does not exist.', 422, ['team_id' => ['Invalid team_id.']]);
             }
 
-            $updated = $this->playerModel->update($playerId, $data);
+            $updated = $this->playerRepository->update($playerId, $data);
             if (!$updated) {
                 Response::error('Player not found.', 404);
             }
 
-            Response::success('Player updated successfully.', ['player' => $updated], 200);
+            Response::success('Player updated successfully.', ['player' => $updated->toArray()], 200);
         } catch (Throwable $e) {
             error_log('AdminController Update Player Error: ' . $e->getMessage());
             Response::error('Failed to update player.', 500);
@@ -445,7 +437,7 @@ class AdminController
         }
 
         try {
-            $deleted = $this->playerModel->delete($playerId);
+            $deleted = $this->playerRepository->delete($playerId);
             if (!$deleted) {
                 Response::error('Player not found.', 404);
             }

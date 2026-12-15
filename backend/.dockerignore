@@ -1,0 +1,24 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Automated test suites
+tests/
+
+# CLI database scripts and raw SQL dumps/migrations
+database/*.php
+database/*.sql
+database/migrations/
+
+# Temporary, log, and OS/IDE files
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+.git
+.gitignore
+.vscode/
+.idea/

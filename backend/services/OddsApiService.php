@@ -110,7 +110,7 @@ class OddsApiService
         $this->saveToCache($cacheKey, $sportKey, $freshData, $this->defaultTtl);
 
         // 4. Synchronize fresh odds into relational props table
-        $syncStats = $this->syncOddsToProps($freshData);
+        $syncStats = $this->syncOddsToProps($freshData, $sportKey);
 
         return [
             'success'            => true,
@@ -176,7 +176,7 @@ class OddsApiService
      * @param array $events Array of event/game odds structures from The Odds API
      * @return array Sync metrics including updated and inserted counts
      */
-    public function syncOddsToProps(array $events): array
+    public function syncOddsToProps(array $events, ?string $sportKey = null): array
     {
         if (empty($events)) {
             return ['updated' => 0, 'inserted' => 0, 'events_processed' => 0];
@@ -191,6 +191,11 @@ class OddsApiService
             if (!is_array($event)) {
                 continue;
             }
+
+            $eventSportKey = is_string($event['sport_key'] ?? null) && trim($event['sport_key']) !== ''
+                ? trim($event['sport_key'])
+                : $sportKey;
+            $resolvedSportId = $this->resolveSportId($eventSportKey);
 
             $homeTeam = trim($event['home_team'] ?? '');
             $awayTeam = trim($event['away_team'] ?? '');
@@ -235,7 +240,7 @@ class OddsApiService
 
             // Dynamic schedule sync: if game not found in calendar, insert it from real event payload
             if (!$gameRow) {
-                $teamLookupSql = "SELECT team_id, defensive_rank FROM teams 
+                $teamLookupSql = "SELECT team_id, sport_id, defensive_rank FROM teams 
                                   WHERE LOWER(name) = LOWER(:tname) OR LOWER(abbreviation) = LOWER(:tabbr) 
                                   LIMIT 1";
                 $tLookupStmt = $this->db->prepare($teamLookupSql);
@@ -251,6 +256,7 @@ class OddsApiService
                     $awayTeamId = (int) $awayTeamRow['team_id'];
                     $homeDefRank = (int) $homeTeamRow['defensive_rank'];
                     $awayDefRank = (int) $awayTeamRow['defensive_rank'];
+                    $gameSportId = $resolvedSportId ?? (int) ($homeTeamRow['sport_id'] ?? 1);
 
                     $gameDateRaw = $event['commence_time'] ?? '';
                     $gameDate = strlen($gameDateRaw) >= 19 
@@ -258,12 +264,13 @@ class OddsApiService
                         : date('Y-m-d H:i:s', time() + 86400);
 
                     $insertGameSql = "INSERT INTO games (sport_id, home_team_id, away_team_id, game_date) 
-                                      VALUES (1, :home_id, :away_id, :gdate)";
+                                      VALUES (:sport_id, :home_id, :away_id, :gdate)";
                     $insertGameStmt = $this->db->prepare($insertGameSql);
                     $insertGameStmt->execute([
-                        ':home_id' => $homeTeamId,
-                        ':away_id' => $awayTeamId,
-                        ':gdate'   => $gameDate
+                        ':sport_id' => $gameSportId,
+                        ':home_id'  => $homeTeamId,
+                        ':away_id'  => $awayTeamId,
+                        ':gdate'    => $gameDate
                     ]);
                     $gameId = (int) $this->db->lastInsertId();
 
@@ -283,6 +290,7 @@ class OddsApiService
 
             $gameId = (int) $gameRow['game_id'];
             $homeTeamId = (int) $gameRow['home_team_id'];
+            $awayTeamId = (int) $gameRow['away_team_id'];
             $homeDefRank = (int) $gameRow['home_def_rank'];
             $awayDefRank = (int) $gameRow['away_def_rank'];
             $eventsProcessed++;
@@ -461,11 +469,11 @@ class OddsApiService
             }
 
             $eventId = $event['id'];
-            $propUrl = "{$this->baseUrl}/sports/{$sportKey}/events/{$eventId}/odds?apiKey={$this->apiKey}&regions=us&markets={$markets}";
+            $propUrl = "{$this->baseUrl}/sports/{$sportKey}/events/{$eventId}/odds?apiKey={$this->apiKey}&regions=us&markets={$markets}&oddsFormat=decimal";
             $propRes = $this->executeCurl($propUrl);
 
             if ($propRes['success'] && is_array($propRes['data'])) {
-                $syncStats = $this->syncOddsToProps([$propRes['data']]);
+                $syncStats = $this->syncOddsToProps([$propRes['data']], $sportKey);
                 $totalUpdated += $syncStats['updated'];
                 $totalInserted += $syncStats['inserted'];
                 $eventsProcessed++;
@@ -496,11 +504,35 @@ class OddsApiService
     }
 
     /**
+     * Resolves sport_id dynamically from The Odds API sport key.
+     */
+    private function resolveSportId(?string $sportKey): ?int
+    {
+        if ($sportKey === null || trim($sportKey) === '') {
+            return null;
+        }
+
+        $normalized = strtolower(trim($sportKey));
+        $slug = match ($normalized) {
+            'americanfootball_nfl', 'nfl'         => 'nfl',
+            'soccer_mexico_ligamx', 'ligamx'      => 'ligamx',
+            default                               => $normalized,
+        };
+
+        $stmt = $this->db->prepare("SELECT sport_id FROM sports WHERE LOWER(slug) = LOWER(:slug) LIMIT 1");
+        $stmt->execute([':slug' => $slug]);
+        $row = $stmt->fetch();
+
+        return $row ? (int) $row['sport_id'] : null;
+    }
+
+    /**
      * Resolves player record from MySQL by name with fuzzy fallback.
+     * Includes `position` to enforce position-to-market integrity.
      */
     private function resolvePlayer(string $name): ?array
     {
-        $stmt = $this->db->prepare("SELECT player_id, team_id, stat_average FROM players WHERE LOWER(name) = LOWER(:name) LIMIT 1");
+        $stmt = $this->db->prepare("SELECT player_id, team_id, position, stat_average FROM players WHERE LOWER(name) = LOWER(:name) LIMIT 1");
         $stmt->execute([':name' => $name]);
         $row = $stmt->fetch();
 
@@ -512,7 +544,7 @@ class OddsApiService
         $parts = explode(' ', trim($name));
         $lastName = end($parts);
         if (strlen($lastName) >= 3) {
-            $fuzzy = $this->db->prepare("SELECT player_id, team_id, stat_average FROM players WHERE LOWER(name) LIKE :like LIMIT 1");
+            $fuzzy = $this->db->prepare("SELECT player_id, team_id, position, stat_average FROM players WHERE LOWER(name) LIKE :like LIMIT 1");
             $fuzzy->execute([':like' => '%' . strtolower($lastName) . '%']);
             $fuzzyRow = $fuzzy->fetch();
             if ($fuzzyRow) {
@@ -555,19 +587,20 @@ class OddsApiService
     ): string {
         $checkStmt = $this->db->prepare("SELECT prop_id FROM props 
             WHERE player_id = :player_id 
+              AND bookmaker_id = :bookmaker_id
               AND bet_type = :bet_type 
-            ORDER BY (bookmaker_id = :bookmaker_id) DESC, prop_id ASC
+            ORDER BY (game_id = :game_id) DESC, prop_id ASC
             LIMIT 1");
         $checkStmt->execute([
             ':player_id'    => $playerId,
+            ':bookmaker_id' => $bookmakerId,
             ':bet_type'     => $betType,
-            ':bookmaker_id' => $bookmakerId
+            ':game_id'      => $gameId
         ]);
         $existing = $checkStmt->fetch();
 
         if ($existing) {
             $update = $this->db->prepare("UPDATE props SET 
-                bookmaker_id = :bookmaker_id,
                 game_id = :game_id,
                 line_over = :line_over,
                 odds_over = :odds_over,
@@ -576,7 +609,6 @@ class OddsApiService
                 updated_at = NOW()
                 WHERE prop_id = :prop_id");
             $update->execute([
-                ':bookmaker_id'    => $bookmakerId,
                 ':game_id'         => $gameId,
                 ':line_over'       => $lineOver,
                 ':odds_over'       => $oddsOver,

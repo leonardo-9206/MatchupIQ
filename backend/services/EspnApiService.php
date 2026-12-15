@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/EdgeCalculatorService.php';
 
 class EspnApiService
 {
@@ -440,25 +441,81 @@ class EspnApiService
      * @return array Map of [abbreviation => team_id]
      */
     /**
-     * Synchronizes official NFL defensive rankings from ESPN standings/stats.
+     * Synchronizes official NFL defensive rankings from ESPN public standings API
+     * (ranking teams 1..32 by fewest average points allowed per game).
      */
     public function syncDefensiveRankings(): array
     {
-        $officialRanks = [
-            'TB' => 1, 'PIT' => 2, 'CHI' => 3, 'SF' => 4, 'JAX' => 5, 'NE' => 6,
-            'SEA' => 7, 'KC' => 8, 'DET' => 9, 'BUF' => 10, 'HOU' => 11, 'WSH' => 12,
-            'BAL' => 13, 'LAR' => 14, 'GB' => 15, 'MIA' => 16, 'MIN' => 17, 'ATL' => 18,
-            'ARI' => 19, 'CIN' => 20, 'NYJ' => 21, 'TEN' => 22, 'LAC' => 23, 'CLE' => 24,
-            'DEN' => 25, 'NYG' => 26, 'IND' => 27, 'PHI' => 28, 'NO' => 29, 'CAR' => 30,
-            'LV' => 31, 'DAL' => 32
-        ];
-        $updateStmt = $this->db->prepare("UPDATE teams SET defensive_rank = :rank WHERE abbreviation = :abbr AND sport_id = 1");
-        $updated = 0;
-        foreach ($officialRanks as $abbr => $rank) {
-            $updateStmt->execute([":rank" => $rank, ":abbr" => $abbr]);
-            $updated += $updateStmt->rowCount();
+        $url = 'https://site.api.espn.com/apis/v2/sports/football/nfl/standings';
+        $response = $this->executeCurl($url);
+
+        if (!$response['success'] || !is_array($response['data'])) {
+            error_log('EspnApiService::syncDefensiveRankings failed: ' . ($response['error'] ?? 'Unknown error'));
+            return ['success' => false, 'updated' => 0, 'rankings' => []];
         }
-        return ["updated" => $updated, "rankings" => $officialRanks];
+
+        $teamPointsAllowed = [];
+        $conferences = $response['data']['children'] ?? [];
+        foreach ($conferences as $conf) {
+            $entries = $conf['standings']['entries'] ?? [];
+            foreach ($entries as $entry) {
+                $abbr = strtoupper(trim((string) ($entry['team']['abbreviation'] ?? '')));
+                if ($abbr === '') {
+                    continue;
+                }
+
+                $avgPointsAgainst = null;
+                $pointsAgainst = null;
+                foreach ($entry['stats'] ?? [] as $stat) {
+                    $name = (string) ($stat['name'] ?? '');
+                    if ($name === 'avgPointsAgainst' && isset($stat['value']) && is_numeric($stat['value'])) {
+                        $avgPointsAgainst = (float) $stat['value'];
+                    } elseif ($name === 'pointsAgainst' && isset($stat['value']) && is_numeric($stat['value'])) {
+                        $pointsAgainst = (float) $stat['value'];
+                    }
+                }
+
+                $metric = $avgPointsAgainst ?? $pointsAgainst;
+                if ($metric !== null) {
+                    $teamPointsAllowed[$abbr] = $metric;
+                }
+            }
+        }
+
+        if (empty($teamPointsAllowed)) {
+            return ['success' => false, 'updated' => 0, 'rankings' => []];
+        }
+
+        // Fewest points allowed => rank 1 (best defense)
+        asort($teamPointsAllowed, SORT_NUMERIC);
+
+        $sportStmt = $this->db->prepare("SELECT sport_id FROM sports WHERE LOWER(slug) = 'nfl' LIMIT 1");
+        $sportStmt->execute();
+        $nflSportId = (int) ($sportStmt->fetchColumn() ?: 1);
+
+        $updateStmt = $this->db->prepare(
+            "UPDATE teams SET defensive_rank = :rank WHERE UPPER(abbreviation) = :abbr AND sport_id = :sport_id"
+        );
+
+        $rankings = [];
+        $updated = 0;
+        $rank = 1;
+        foreach ($teamPointsAllowed as $abbr => $metric) {
+            $rankings[$abbr] = $rank;
+            $updateStmt->execute([
+                ':rank'     => $rank,
+                ':abbr'     => $abbr,
+                ':sport_id' => $nflSportId,
+            ]);
+            $updated += $updateStmt->rowCount();
+            $rank++;
+        }
+
+        return [
+            'success'  => true,
+            'updated'  => $updated,
+            'rankings' => $rankings,
+        ];
     }
 
     public function syncNflTeams(): array
@@ -753,8 +810,8 @@ class EspnApiService
                 ];
             }
 
-            // Ensure player has a prop line in the catalog for frontend display
-            $this->ensurePropExistsForPlayer($playerId, $athlete, $propsCreated);
+            // Recalculate Value Edge on any existing real props for this player using updated ESPN average
+            $this->recalculateExistingPropsForPlayer($playerId, $propsCreated);
         }
 
         return [
@@ -791,7 +848,7 @@ class EspnApiService
         }
 
         $teamId = (int) $teamRow['team_id'];
-        $defaultAvg = (float) ($athlete['line'] ?? 50.0);
+        $defaultAvg = 0.00;
 
         $insert = $this->db->prepare("INSERT INTO players (team_id, name, position, stat_average) VALUES (:team_id, :name, :pos, :avg)");
         $insert->execute([
@@ -806,42 +863,45 @@ class EspnApiService
     }
 
     /**
-     * Verifies that the athlete has at least one active prop record in MySQL
-     * so that the frontend immediately renders their card.
+     * Recalculates calculated_edge on existing real props for a player after ESPN logs update stat_average.
+     * Never fabricates bookmaker lines, odds (e.g. 1.91), or hardcoded edges (e.g. 8.50).
      */
-    private function ensurePropExistsForPlayer(int $playerId, array $athlete, int &$propsCreated): void
+    private function recalculateExistingPropsForPlayer(int $playerId, int &$propsUpdated): void
     {
-        $check = $this->db->prepare("SELECT prop_id FROM props WHERE player_id = :pid LIMIT 1");
-        $check->execute([':pid' => $playerId]);
-        if ($check->fetch()) {
+        $sql = "SELECT p.prop_id, p.line_over, p.odds_over, pl.stat_average,
+                       CASE WHEN g.home_team_id = pl.team_id THEN away_t.defensive_rank ELSE home_t.defensive_rank END AS opposing_rank
+                FROM props p
+                INNER JOIN players pl ON p.player_id = pl.player_id
+                INNER JOIN games g ON p.game_id = g.game_id
+                INNER JOIN teams home_t ON g.home_team_id = home_t.team_id
+                INNER JOIN teams away_t ON g.away_team_id = away_t.team_id
+                WHERE p.player_id = :pid";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':pid' => $playerId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (empty($rows)) {
             return;
         }
 
-        // Find active game for this player's team
-        $gameStmt = $this->db->prepare("SELECT g.game_id 
-            FROM games g 
-            INNER JOIN players p ON (g.home_team_id = p.team_id OR g.away_team_id = p.team_id)
-            WHERE p.player_id = :pid 
-            LIMIT 1");
-        $gameStmt->execute([':pid' => $playerId]);
-        $gameRow = $gameStmt->fetch();
+        $edgeCalculator = new EdgeCalculatorService();
+        $update = $this->db->prepare("UPDATE props SET calculated_edge = :edge, updated_at = NOW() WHERE prop_id = :prop_id");
 
-        $gameId = $gameRow ? (int) $gameRow['game_id'] : 1;
-        $line = (float) ($athlete['line'] ?? 50.0);
-        $betType = $athlete['stat_type'];
+        foreach ($rows as $row) {
+            $analysis = $edgeCalculator->calculateEdge(
+                (float) $row['stat_average'],
+                (float) $row['line_over'],
+                (float) $row['odds_over'],
+                (int) $row['opposing_rank']
+            );
 
-        $insert = $this->db->prepare("INSERT INTO props 
-            (player_id, bookmaker_id, game_id, bet_type, line_over, odds_over, odds_under, calculated_edge, updated_at)
-            VALUES 
-            (:pid, 1, :gid, :btype, :line, 1.91, 1.91, 8.50, NOW())");
-        $insert->execute([
-            ':pid'   => $playerId,
-            ':gid'   => $gameId,
-            ':btype' => $betType,
-            ':line'  => $line
-        ]);
-
-        $propsCreated++;
+            $update->execute([
+                ':edge'    => (float) ($analysis['calculated_edge'] ?? 0.0),
+                ':prop_id' => (int) $row['prop_id'],
+            ]);
+            $propsUpdated++;
+        }
     }
 
     /**

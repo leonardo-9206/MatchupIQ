@@ -1,167 +1,107 @@
 <?php
 /**
- * Prop Model
- * Queries betting props, odds, calculated edges, and related player/team data.
- * Adheres to 3NF relational schema and utilizes prepared statements.
+ * Prop Domain Model (DTO)
+ * Pure entity representing a betting player prop and its associated matchup metadata.
+ * Contains zero database or PDO dependencies.
  */
-
-require_once __DIR__ . '/../config/Database.php';
 
 class Prop
 {
-    private PDO $db;
+    public function __construct(
+        public readonly int $propId,
+        public readonly int $playerId,
+        public readonly int $bookmakerId,
+        public readonly int $gameId,
+        public readonly string $betType,
+        public readonly float $lineOver,
+        public readonly float $oddsOver,
+        public readonly float $oddsUnder,
+        public readonly float $calculatedEdge = 0.0,
+        public readonly ?string $updatedAt = null,
+        public readonly ?string $playerName = null,
+        public readonly ?string $playerPosition = null,
+        public readonly ?float $statAverage = null,
+        public readonly ?int $teamId = null,
+        public readonly ?string $teamName = null,
+        public readonly ?string $teamAbbreviation = null,
+        public readonly ?int $teamDefensiveRank = null,
+        public readonly ?int $opposingDefensiveRank = null,
+        public readonly ?string $opponentName = null,
+        public readonly ?string $opponentAbbreviation = null,
+        public readonly ?string $bookmakerName = null,
+        public readonly ?string $gameDate = null,
+        public readonly ?string $sportName = null,
+        public readonly ?string $sportSlug = null
+    ) {}
 
-    public function __construct()
+    /**
+     * Hydrates a Prop DTO from a relational database row.
+     */
+    public static function fromArray(array $row): self
     {
-        $this->db = Database::getInstance()->getConnection();
+        $opposingRank = isset($row['opposing_defensive_rank'])
+            ? (int) $row['opposing_defensive_rank']
+            : (isset($row['opponent_rank']) ? (int) $row['opponent_rank'] : null);
+
+        return new self(
+            propId: (int) ($row['prop_id'] ?? 0),
+            playerId: (int) ($row['player_id'] ?? 0),
+            bookmakerId: (int) ($row['bookmaker_id'] ?? 0),
+            gameId: (int) ($row['game_id'] ?? 0),
+            betType: (string) ($row['bet_type'] ?? ''),
+            lineOver: (float) ($row['line_over'] ?? 0.0),
+            oddsOver: (float) ($row['odds_over'] ?? 0.0),
+            oddsUnder: (float) ($row['odds_under'] ?? 0.0),
+            calculatedEdge: (float) ($row['calculated_edge'] ?? 0.0),
+            updatedAt: isset($row['updated_at']) ? (string) $row['updated_at'] : null,
+            playerName: isset($row['player_name']) ? (string) $row['player_name'] : null,
+            playerPosition: isset($row['player_position']) ? (string) $row['player_position'] : null,
+            statAverage: isset($row['stat_average']) ? (float) $row['stat_average'] : null,
+            teamId: isset($row['team_id']) ? (int) $row['team_id'] : null,
+            teamName: isset($row['team_name']) ? (string) $row['team_name'] : null,
+            teamAbbreviation: isset($row['team_abbreviation']) ? (string) $row['team_abbreviation'] : null,
+            teamDefensiveRank: isset($row['team_defensive_rank']) ? (int) $row['team_defensive_rank'] : null,
+            opposingDefensiveRank: $opposingRank,
+            opponentName: isset($row['opponent_name']) ? (string) $row['opponent_name'] : null,
+            opponentAbbreviation: isset($row['opponent_abbreviation']) ? (string) $row['opponent_abbreviation'] : null,
+            bookmakerName: isset($row['bookmaker_name']) ? (string) $row['bookmaker_name'] : null,
+            gameDate: isset($row['game_date']) ? (string) $row['game_date'] : null,
+            sportName: isset($row['sport_name']) ? (string) $row['sport_name'] : null,
+            sportSlug: isset($row['sport_slug']) ? (string) $row['sport_slug'] : null
+        );
     }
 
     /**
-     * Retrieves all available player props with related game, team, opponent defensive rank, and bookmaker details.
-     * Computes the opposing team's defensive rank based on home/away match relationships.
-     *
-     * @param string|null $sportSlug Optional filter by sport (e.g. 'nfl', 'ligamx')
-     * @param int $limit Maximum records to return (default 50)
-     * @return array List of props
+     * Serializes the Prop DTO to the JSON-compatible associative array contract.
      */
-    public function getAll(?string $sportSlug = null, int $limit = 50): array
+    public function toArray(): array
     {
-        $sql = "SELECT 
-                    p.prop_id,
-                    p.bet_type,
-                    CAST(p.line_over AS FLOAT) AS line_over,
-                    CAST(p.odds_over AS FLOAT) AS odds_over,
-                    CAST(p.odds_under AS FLOAT) AS odds_under,
-                    CAST(p.calculated_edge AS FLOAT) AS calculated_edge,
-                    p.updated_at,
-                    pl.player_id,
-                    pl.name AS player_name,
-                    pl.position AS player_position,
-                    CAST(pl.stat_average AS FLOAT) AS stat_average,
-                    t.team_id,
-                    t.name AS team_name,
-                    t.abbreviation AS team_abbreviation,
-                    t.defensive_rank AS team_defensive_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.defensive_rank
-                        ELSE home_t.defensive_rank
-                    END AS opposing_defensive_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.name
-                        ELSE home_t.name
-                    END AS opponent_name,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.defensive_rank
-                        ELSE home_t.defensive_rank
-                    END AS opponent_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.abbreviation
-                        ELSE home_t.abbreviation
-                    END AS opponent_abbreviation,
-                    b.bookmaker_id,
-                    b.name AS bookmaker_name,
-                    g.game_id,
-                    g.game_date,
-                    s.name AS sport_name,
-                    s.slug AS sport_slug
-                FROM props p
-                INNER JOIN players pl ON p.player_id = pl.player_id
-                INNER JOIN teams t ON pl.team_id = t.team_id
-                INNER JOIN sports s ON t.sport_id = s.sport_id
-                INNER JOIN bookmakers b ON p.bookmaker_id = b.bookmaker_id
-                INNER JOIN games g ON p.game_id = g.game_id
-                INNER JOIN teams home_t ON g.home_team_id = home_t.team_id
-                INNER JOIN teams away_t ON g.away_team_id = away_t.team_id";
-
-        if ($sportSlug !== null && !empty($sportSlug)) {
-            $sql .= " WHERE s.slug = :sport_slug";
-        }
-
-        $sql .= " ORDER BY p.calculated_edge DESC, p.updated_at DESC LIMIT :limit";
-
-        $stmt = $this->db->prepare($sql);
-
-        if ($sportSlug !== null && !empty($sportSlug)) {
-            $stmt->bindValue(':sport_slug', $sportSlug, PDO::PARAM_STR);
-        }
-
-        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-        $stmt->execute();
-
-        return $stmt->fetchAll();
-    }
-
-    /**
-     * Find a specific prop by ID with full details including opponent matchup metrics.
-     */
-    public function findById(int $propId): ?array
-    {
-        $sql = "SELECT 
-                    p.prop_id,
-                    p.bet_type,
-                    CAST(p.line_over AS FLOAT) AS line_over,
-                    CAST(p.odds_over AS FLOAT) AS odds_over,
-                    CAST(p.odds_under AS FLOAT) AS odds_under,
-                    CAST(p.calculated_edge AS FLOAT) AS calculated_edge,
-                    p.updated_at,
-                    pl.player_id,
-                    pl.name AS player_name,
-                    pl.position AS player_position,
-                    CAST(pl.stat_average AS FLOAT) AS stat_average,
-                    t.team_id,
-                    t.name AS team_name,
-                    t.abbreviation AS team_abbreviation,
-                    t.defensive_rank AS team_defensive_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.defensive_rank
-                        ELSE home_t.defensive_rank
-                    END AS opposing_defensive_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.name
-                        ELSE home_t.name
-                    END AS opponent_name,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.defensive_rank
-                        ELSE home_t.defensive_rank
-                    END AS opponent_rank,
-                    CASE 
-                        WHEN g.home_team_id = t.team_id THEN away_t.abbreviation
-                        ELSE home_t.abbreviation
-                    END AS opponent_abbreviation,
-                    b.bookmaker_id,
-                    b.name AS bookmaker_name,
-                    g.game_id,
-                    g.game_date,
-                    s.name AS sport_name,
-                    s.slug AS sport_slug
-                FROM props p
-                INNER JOIN players pl ON p.player_id = pl.player_id
-                INNER JOIN teams t ON pl.team_id = t.team_id
-                INNER JOIN sports s ON t.sport_id = s.sport_id
-                INNER JOIN bookmakers b ON p.bookmaker_id = b.bookmaker_id
-                INNER JOIN games g ON p.game_id = g.game_id
-                INNER JOIN teams home_t ON g.home_team_id = home_t.team_id
-                INNER JOIN teams away_t ON g.away_team_id = away_t.team_id
-                WHERE p.prop_id = :prop_id
-                LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':prop_id', $propId, PDO::PARAM_INT);
-        $stmt->execute();
-
-        $result = $stmt->fetch();
-        return $result ?: null;
-    }
-
-    /**
-     * Updates the calculated edge value for a given prop record.
-     */
-    public function updateCalculatedEdge(int $propId, float $calculatedEdge): bool
-    {
-        $sql = "UPDATE props SET calculated_edge = :calculated_edge WHERE prop_id = :prop_id";
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':calculated_edge', $calculatedEdge);
-        $stmt->bindValue(':prop_id', $propId, PDO::PARAM_INT);
-        return $stmt->execute();
+        return [
+            'prop_id'                 => $this->propId,
+            'bet_type'                => $this->betType,
+            'line_over'               => $this->lineOver,
+            'odds_over'               => $this->oddsOver,
+            'odds_under'              => $this->oddsUnder,
+            'calculated_edge'         => $this->calculatedEdge,
+            'updated_at'              => $this->updatedAt,
+            'player_id'               => $this->playerId,
+            'player_name'             => $this->playerName,
+            'player_position'         => $this->playerPosition,
+            'stat_average'            => $this->statAverage,
+            'team_id'                 => $this->teamId,
+            'team_name'               => $this->teamName,
+            'team_abbreviation'       => $this->teamAbbreviation,
+            'team_defensive_rank'     => $this->teamDefensiveRank,
+            'opposing_defensive_rank' => $this->opposingDefensiveRank,
+            'opponent_name'           => $this->opponentName,
+            'opponent_rank'           => $this->opposingDefensiveRank,
+            'opponent_abbreviation'   => $this->opponentAbbreviation,
+            'bookmaker_id'            => $this->bookmakerId,
+            'bookmaker_name'          => $this->bookmakerName,
+            'game_id'                 => $this->gameId,
+            'game_date'               => $this->gameDate,
+            'sport_name'              => $this->sportName,
+            'sport_slug'              => $this->sportSlug,
+        ];
     }
 }
