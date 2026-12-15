@@ -41,7 +41,8 @@
 * **Base de Datos:** MySQL 8 / TiDB Cloud en **3NF (14 tablas)**: `roles`, `users`, `sports`, `teams`, `players`, `games`, `bookmakers`, `props`, `bet_tracker`, `player_heatmaps`, `coverage_splits`, `player_routes`, `player_game_logs` y `odds_cache`.
 * **CI/CD:** GitHub Actions (`.github/workflows/ci.yml`) ejecutando PHPUnit con cobertura ≥ 90% (PCOV), pruebas de integración HTTP sobre MySQL 8, Vitest con cobertura ≥ 90% (V8), build de producción de Vite y pruebas E2E con Playwright Chromium.
 
-### Diagramas Oficiales
+### Documentación y Diagramas Oficiales
+* [Documento Final del Proyecto (PDF)](Docs/Documento%20Final%20MatchupIQ.pdf)
 * [Diagrama Entidad-Relación (14 tablas 3NF)](Docs/Diagrama%20Entidad%20Relacion.png)
 * [Diagrama de Arquitectura de Capas](Docs/Diagrama%20de%20Arquitectura%20de%20Capas.png)
 * [Diagrama de Casos de Uso](Docs/Diagrama%20de%20Casos%20de%20Uso.png)
