@@ -3,8 +3,6 @@ import {
   Shield,
   Users,
   Plus,
-  Edit2,
-  Trash2,
   Search,
   CheckCircle2,
   AlertTriangle,
@@ -17,8 +15,11 @@ import {
   X
 } from 'lucide-react';
 import Button from '../common/Button.jsx';
+import MetricCard from '../common/MetricCard.jsx';
 import TeamModal from './TeamModal.jsx';
 import PlayerModal from './PlayerModal.jsx';
+import PlayersCatalogTable from './PlayersCatalogTable.jsx';
+import TeamsCatalogTable from './TeamsCatalogTable.jsx';
 import {
   getTeams,
   createTeam,
@@ -193,7 +194,7 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
     await loadData();
   };
 
-  // Dynamic average defensive rank from loaded teams (replaces hardcoded value)
+  // Dynamic average defensive rank from loaded teams
   const averageDefensiveRank = useMemo(() => {
     if (!teams.length) return '—';
     const sum = teams.reduce((acc, t) => acc + Number(t.defensive_rank || 0), 0);
@@ -319,7 +320,7 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{syncMessage}</span>
           </div>
-          <button type="button" onClick={() => setSyncMessage('')} className="text-emerald-300 hover:text-white">
+          <button type="button" onClick={() => setSyncMessage('')} aria-label="Cerrar notificación" className="text-emerald-300 hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -339,63 +340,53 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
 
       {/* KPI Overview Cards (Real DB Telemetry + Dynamic Catalog Stats) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-            <span>Total Atletas</span>
-            <Users className="h-4 w-4 text-brand-cyan" />
-          </div>
-          <div className="font-mono text-2xl font-black text-white">
-            {dbStats?.counts?.players ?? players.length}
-          </div>
-          <p className="text-[10px] text-slate-500 mt-1 font-mono">
-            {dbStats?.counts?.props != null ? `${dbStats.counts.props} props activas` : 'NFL y Liga MX'}
-          </p>
-        </div>
+        <MetricCard
+          title="Total Atletas"
+          value={dbStats?.counts?.players ?? players.length}
+          subtitle={dbStats?.counts?.props != null ? `${dbStats.counts.props} props activas` : 'NFL y Liga MX'}
+          icon={Users}
+          iconClassName="text-brand-cyan"
+          valueClassName="text-white"
+        />
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-            <span>Clubes Deportivos</span>
-            <Shield className="h-4 w-4 text-emerald-400" />
-          </div>
-          <div className="font-mono text-2xl font-black text-white">
-            {dbStats?.counts?.teams ?? teams.length}
-          </div>
-          <p className="text-[10px] text-slate-500 mt-1 font-mono">
-            {dbStats?.counts?.users != null ? `${dbStats.counts.users} usuarios registrados` : 'Equipos registrados'}
-          </p>
-        </div>
+        <MetricCard
+          title="Clubes Deportivos"
+          value={dbStats?.counts?.teams ?? teams.length}
+          subtitle={dbStats?.counts?.users != null ? `${dbStats.counts.users} usuarios registrados` : 'Equipos registrados'}
+          icon={Shield}
+          iconClassName="text-emerald-400"
+          valueClassName="text-white"
+        />
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-            <span>Defensa Promedio</span>
-            <BarChart2 className="h-4 w-4 text-amber-400" />
-          </div>
-          <div className="font-mono text-2xl font-black text-amber-300">{averageDefensiveRank}</div>
-          <p className="text-[10px] text-slate-500 mt-1 font-mono">
-            Calculado de {teams.length} equipos
-          </p>
-        </div>
+        <MetricCard
+          title="Defensa Promedio"
+          value={averageDefensiveRank}
+          subtitle={`Calculado de ${teams.length} equipos`}
+          icon={BarChart2}
+          iconClassName="text-amber-400"
+          valueClassName="text-amber-300"
+        />
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-4">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-1">
-            <span>Telemetría BD</span>
-            <Database className="h-4 w-4 text-sky-400" />
-          </div>
-          <div className="font-mono text-2xl font-black text-sky-300">
-            {dbStats?.ping_ms != null ? `${dbStats.ping_ms} ms` : '—'}
-          </div>
-          <p className="text-[10px] text-slate-400 mt-1 font-mono truncate">
-            {dbStats?.counts
+        <MetricCard
+          title="Telemetría BD"
+          value={dbStats?.ping_ms != null ? `${dbStats.ping_ms} ms` : '—'}
+          subtitle={
+            dbStats?.counts
               ? `Logs: ${dbStats.counts.player_game_logs ?? 0} · Heatmaps: ${dbStats.counts.player_heatmaps ?? 0}`
-              : (currentUser?.email || 'Sin telemetría')}
-          </p>
-        </div>
+              : (currentUser?.email || 'Sin telemetría')
+          }
+          icon={Database}
+          iconClassName="text-sky-400"
+          valueClassName="text-sky-300"
+          subtitleClassName="text-slate-400"
+        />
       </div>
 
       {/* Catalog Selector Tabs and Search */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-1.5 bg-[#070B16] p-1 rounded-xl border border-slate-800">
           <button
+            type="button"
             onClick={() => setActiveCatalog('players')}
             className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
               activeCatalog === 'players'
@@ -408,6 +399,7 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveCatalog('teams')}
             className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
               activeCatalog === 'teams'
@@ -439,139 +431,23 @@ export default function AdminPanelView({ currentUser, isAdmin: isAdminProp }) {
           Cargando catálogos y métricas de base de datos...
         </div>
       ) : activeCatalog === 'players' ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1527] shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 bg-[#070B16] font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="px-5 py-3.5">ID</th>
-                  <th className="px-5 py-3.5">Atleta</th>
-                  <th className="px-4 py-3.5">Posición</th>
-                  <th className="px-4 py-3.5">Equipo</th>
-                  <th className="px-4 py-3.5">Liga</th>
-                  <th className="px-4 py-3.5">Stat Base</th>
-                  <th className="px-5 py-3.5 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80">
-                {filteredPlayers.map((player) => (
-                  <tr key={player.player_id} className="hover:bg-[#131E35]/60 transition-colors">
-                    <td className="px-5 py-3.5 font-mono text-slate-500">#{player.player_id}</td>
-                    <td className="px-5 py-3.5 font-display text-sm font-bold text-white">
-                      {player.name}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono">
-                      <span className="rounded bg-surface-1 border border-slate-800 px-2 py-0.5 text-slate-300 font-semibold">
-                        {player.position}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-300 font-medium">
-                      {player.team_name} ({player.team_abbreviation})
-                    </td>
-                    <td className="px-4 py-3.5 font-mono">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                          player.sport_name === 'NFL'
-                            ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        }`}
-                      >
-                        {player.sport_name || 'NFL'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-brand-cyan font-bold">
-                      {player.stat_average}
-                    </td>
-                    <td className="px-5 py-3.5 text-right space-x-1">
-                      <button
-                        onClick={() => {
-                          setEditingPlayer(player);
-                          setIsPlayerModalOpen(true);
-                        }}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
-                        title="Editar Jugador"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeletePlayer(player.player_id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                        title="Eliminar Jugador"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <PlayersCatalogTable
+          players={filteredPlayers}
+          onEditPlayer={(player) => {
+            setEditingPlayer(player);
+            setIsPlayerModalOpen(true);
+          }}
+          onDeletePlayer={handleDeletePlayer}
+        />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1527] shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 bg-[#070B16] font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                <tr>
-                  <th className="px-5 py-3.5">ID</th>
-                  <th className="px-5 py-3.5">Nombre del Club</th>
-                  <th className="px-4 py-3.5">Ticker</th>
-                  <th className="px-4 py-3.5">Liga</th>
-                  <th className="px-4 py-3.5">Defensive Rank</th>
-                  <th className="px-5 py-3.5 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80">
-                {filteredTeams.map((team) => (
-                  <tr key={team.team_id} className="hover:bg-[#131E35]/60 transition-colors">
-                    <td className="px-5 py-3.5 font-mono text-slate-500">#{team.team_id}</td>
-                    <td className="px-5 py-3.5 font-display text-sm font-bold text-white">
-                      {team.name}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-brand-cyan font-bold">
-                      {team.abbreviation}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                          team.sport_name === 'NFL'
-                            ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        }`}
-                      >
-                        {team.sport_name}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono">
-                      <span className="rounded bg-surface-1 border border-slate-800 px-2 py-0.5 text-slate-300 font-semibold">
-                        Rank #{team.defensive_rank}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right space-x-1">
-                      <button
-                        onClick={() => {
-                          setEditingTeam(team);
-                          setIsTeamModalOpen(true);
-                        }}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
-                        title="Editar Equipo"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteTeam(team.team_id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                        title="Eliminar Equipo"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <TeamsCatalogTable
+          teams={filteredTeams}
+          onEditTeam={(team) => {
+            setEditingTeam(team);
+            setIsTeamModalOpen(true);
+          }}
+          onDeleteTeam={handleDeleteTeam}
+        />
       )}
 
       {/* Modals */}
