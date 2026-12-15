@@ -122,12 +122,13 @@ composer install
 composer run test:coverage
 php tests/check_coverage.php coverage/clover.xml 90
 ```
-* **Resultado verificado:** `18/18` pruebas (`277` assertions), **`91.15%` de cobertura de líneas** sobre `models/`, `repositories/`, `services/`, `middlewares/` y `controllers/`.
+* **Resultado verificado:** `20/20` pruebas (`312` assertions), **`92.45%` de cobertura de líneas** (`2583/2794` líneas en CI con PCOV) sobre `models/`, `repositories/`, `services/`, `middlewares/` y `controllers/`.
 
 ### Backend — Suite de Integración HTTP (contra MySQL + API local)
 ```bash
 php backend/tests/run_tests.php http://127.0.0.1:8000
 ```
+* **Resultado verificado:** `98/98` pruebas de integración HTTP en verde contra MySQL 8 en GitHub Actions.
 
 ---
 
