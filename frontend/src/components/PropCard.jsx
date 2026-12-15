@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, Flame, BarChart2, Star } from 'lucide-react';
 import Button from './common/Button.jsx';
+import { formatBetType } from '../utils/formatters.js';
 
 export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
   const isPositiveEdge = prop.calculated_edge > 0;
@@ -55,7 +56,7 @@ export default function PropCard({ prop, onOpenStats, onOpenHeatmap }) {
         {/* Line & Prop Metric Box */}
         <div className="mt-3 rounded-xl border border-slate-800/80 bg-[#070B16] p-3">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span>{prop.bet_type_display}</span>
+            <span>{formatBetType(prop.bet_type)}</span>
             <span className="font-mono text-slate-300">Promedio: {prop.stat_average}</span>
           </div>
           

@@ -1,71 +1,51 @@
 <?php
 /**
- * GameLog Model (DataSource)
- * Encapsulates all database operations for historical player game logs (`player_game_logs`).
- * Section 2.12 in DATA_DICTIONARY.md.
- * Used to compute 5-game recent trends and streak hit-rates ('X/5 Over') for player props.
+ * GameLog Domain Model (DTO)
+ * Pure entity representing a single historical player game log entry (`player_game_logs`).
+ * Contains zero database or PDO dependencies.
  */
-
-require_once __DIR__ . '/../config/Database.php';
 
 class GameLog
 {
-    private PDO $db;
+    public function __construct(
+        public readonly int $logId,
+        public readonly int $playerId,
+        public readonly string $opponentAbbr,
+        public readonly string $statType,
+        public readonly float $statValue,
+        public readonly string $gameDate,
+        public readonly bool $isHome = true
+    ) {}
 
-    public function __construct()
+    /**
+     * Hydrates a GameLog DTO from a relational database row.
+     */
+    public static function fromArray(array $row): self
     {
-        $this->db = Database::getInstance()->getConnection();
+        return new self(
+            logId: (int) ($row['log_id'] ?? 0),
+            playerId: (int) ($row['player_id'] ?? 0),
+            opponentAbbr: (string) ($row['opponent_abbr'] ?? ''),
+            statType: (string) ($row['stat_type'] ?? ''),
+            statValue: (float) ($row['stat_value'] ?? 0.0),
+            gameDate: (string) ($row['game_date'] ?? ''),
+            isHome: !empty($row['is_home'])
+        );
     }
 
     /**
-     * Retrieves the most recent game logs for a given player and stat type.
-     *
-     * @param int $playerId Evaluated athlete ID
-     * @param string $statType Stat market (e.g. 'passing_yards', 'rushing_yards')
-     * @param int $limit Number of recent games (default 5)
-     * @return array List of recent match logs
+     * Serializes the GameLog DTO to an associative array.
      */
-    public function getRecentLogsByPlayerAndStat(int $playerId, string $statType, int $limit = 5): array
+    public function toArray(): array
     {
-        // First verify if player_game_logs table exists (graceful degradation if Rodrigo's migration is pending)
-        if (!$this->tableExists('player_game_logs')) {
-            return [];
-        }
-
-        $sql = "SELECT 
-                    log_id,
-                    player_id,
-                    opponent_abbr,
-                    stat_type,
-                    CAST(stat_value AS FLOAT) AS stat_value,
-                    game_date,
-                    is_home
-                FROM player_game_logs
-                WHERE player_id = :player_id AND stat_type = :stat_type
-                ORDER BY game_date DESC
-                LIMIT :limit";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':player_id', $playerId, PDO::PARAM_INT);
-        $stmt->bindValue(':stat_type', $statType, PDO::PARAM_STR);
-        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-        $stmt->execute();
-
-        return $stmt->fetchAll();
-    }
-
-    /**
-     * Checks if a table exists in the database.
-     */
-    private function tableExists(string $tableName): bool
-    {
-        try {
-            $stmt = $this->db->prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :table_name LIMIT 1");
-            $stmt->bindValue(':table_name', $tableName, PDO::PARAM_STR);
-            $stmt->execute();
-            return (bool) $stmt->fetchColumn();
-        } catch (Throwable $e) {
-            return false;
-        }
+        return [
+            'log_id'        => $this->logId,
+            'player_id'     => $this->playerId,
+            'opponent_abbr' => $this->opponentAbbr,
+            'stat_type'     => $this->statType,
+            'stat_value'    => $this->statValue,
+            'game_date'     => $this->gameDate,
+            'is_home'       => $this->isHome ? 1 : 0,
+        ];
     }
 }

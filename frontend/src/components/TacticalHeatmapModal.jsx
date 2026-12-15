@@ -11,8 +11,7 @@ const TACTICAL_VIEWS = {
   coverage: { label: 'Man vs Zone', icon: Shield },
 };
 
-// Which tactical views make sense for each position:
-// RBs run and catch, WRs/TEs only catch, QBs only have designed runs/scrambles.
+// Tactical tabs enabled per NFL position (WR/TE render heatmap as Receiving Zones).
 export const POSITION_VIEWS = {
   RB: ['heatmap', 'routes', 'coverage'],
   WR: ['routes', 'heatmap', 'coverage'],
@@ -40,11 +39,8 @@ const POSITION_COPY = {
 };
 
 /**
- * Tactical modal opened from a PropCard / StatsDrawer.
- *
- * @param players          NFL athletes available in the dashboard: [{ player_id, name, position, team }].
- *                         Falls back to the local mock roster when the parent doesn't send any.
- * @param selectedPlayerId Athlete to show when the modal opens (the prop's player_id).
+ * Tactical analysis modal showing position-specific field heatmaps, route trees, and coverage splits.
+ * Falls back to the reference roster when no dashboard players are supplied.
  */
 export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId, players }) {
   const roster = players?.length ? players : mockPlayers;
@@ -224,15 +220,17 @@ export default function TacticalHeatmapModal({ isOpen, onClose, selectedPlayerId
           </div>
 
           {/* Footer note */}
-          <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
             <div className="flex items-center gap-2">
               <Info className="h-4 w-4 text-sky-400" />
               <span>
-                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo, Route Tree y Esquemas Man vs Zone).
+                Visualización basada en métricas tácticas de la NFL (Zonas de Acarreo y Recepción, Route Tree y Esquemas Man vs Zone).
               </span>
             </div>
             {(position === 'WR' || position === 'TE') && (
-              <span className="text-emerald-400">Mapa de acarreos deshabilitado para receptores ({position})</span>
+              <span className="text-emerald-400">
+                Receiving Zones, Route Tree y Man vs Zone activos ({position})
+              </span>
             )}
           </div>
 

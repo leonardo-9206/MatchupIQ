@@ -4,16 +4,41 @@
  * Provides standardized JSON responses and HTTP status codes for the MatchupIQ API.
  */
 
+class ResponseSentException extends RuntimeException
+{
+    public int $statusCode;
+    public mixed $payload;
+
+    public function __construct(int $statusCode, mixed $payload)
+    {
+        parent::__construct("Response sent with status {$statusCode}", $statusCode);
+        $this->statusCode = $statusCode;
+        $this->payload = $payload;
+    }
+}
+
 class Response
 {
-    /**
-     * Sends a JSON response and terminates script execution.
-     *
-     * @param mixed $data Payload or associative array
-     * @param int $statusCode HTTP status code (default: 200 OK)
-     */
+    public static bool $throwOnSend = false;
+    public static ?string $rawInputOverride = null;
+
+    /** Reads the raw request body (or test override when configured in unit tests). */
+    public static function readRawInput(): string
+    {
+        if (self::$rawInputOverride !== null) {
+            return self::$rawInputOverride;
+        }
+        $raw = file_get_contents('php://input');
+        return is_string($raw) ? $raw : '';
+    }
+
+    /** Sends a JSON response with the given HTTP status code and terminates execution. */
     public static function json(mixed $data, int $statusCode = 200): void
     {
+        if (self::$throwOnSend) {
+            throw new ResponseSentException($statusCode, $data);
+        }
+
         http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

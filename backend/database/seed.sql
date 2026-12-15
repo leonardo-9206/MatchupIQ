@@ -1,9 +1,9 @@
 -- =====================================================
 -- MatchupIQ — Production Database Seed Script
--- Generated: 2026-11-07 04:45:48
--- Starters: 77 Curated Stars across all 32 NFL Teams
--- Games: 17 Real Weekly NFL & Liga MX Matchups
--- ESPN Game Logs: 380 Verified Real 2026 Game Logs
+-- Updated: 2026-12-14
+-- Athletes: 81 Curated NFL (32 Teams) & Liga MX (4 Clubs) Stars
+-- Games: 18 NFL & Liga MX Matchups
+-- Multi-bookmaker USA Props, Tactical Heatmaps, Coverage Splits, Routes & Game Logs
 -- =====================================================
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -15,8 +15,7 @@ TRUNCATE TABLE `users`;
 INSERT INTO `users` (`user_id`, `role_id`, `full_name`, `email`, `password_hash`, `created_at`) VALUES
 (1, 1, 'Admin User', 'admin@matchupiq.com', '$2y$12$VicBUCQZ6UsTPNMrF.BHh.KVXnsq73hntHbnhOaoIJZYbSzBYt0i6', '2026-11-06 19:11:27'),
 (2, 2, 'Rodrigo Vazquez', 'rodrigo@matchupiq.com', '$2y$12$VicBUCQZ6UsTPNMrF.BHh.KVXnsq73hntHbnhOaoIJZYbSzBYt0i6', '2026-11-06 19:11:27'),
-(27, 1, 'Erich Castruita', 'erich@matchupiq.com', '$2y$12$VicBUCQZ6UsTPNMrF.BHh.KVXnsq73hntHbnhOaoIJZYbSzBYt0i6', '2026-11-06 19:11:27'),
-(39, 2, 'Integration Tester', 'user_93112419@matchupiq.test', '$2y$12$Mgd7LHvT/SDA8/FKdOaKpuEcIZNAZ9AzWRg.hDbs4irFM59TZdI56', '2026-11-06 19:41:51');
+(27, 1, 'Erich Castruita', 'erich@matchupiq.com', '$2y$12$VicBUCQZ6UsTPNMrF.BHh.KVXnsq73hntHbnhOaoIJZYbSzBYt0i6', '2026-11-06 19:11:27');
 
 -- =====================================================
 -- Table: roles
@@ -72,7 +71,9 @@ INSERT INTO `teams` (`team_id`, `sport_id`, `name`, `abbreviation`, `defensive_r
 (31, 1, 'Seattle Seahawks', 'SEA', 7),
 (32, 1, 'Tampa Bay Buccaneers', 'TB', 1),
 (33, 1, 'Tennessee Titans', 'TEN', 22),
-(34, 1, 'Washington Commanders', 'WSH', 12);
+(34, 1, 'Washington Commanders', 'WSH', 12),
+(35, 2, 'Cruz Azul', 'CAZ', 3),
+(36, 2, 'Tigres UANL', 'TIG', 6);
 
 -- =====================================================
 -- Table: players
@@ -155,7 +156,11 @@ INSERT INTO `players` (`player_id`, `team_id`, `name`, `position`, `stat_average
 (74, 31, 'Geno Smith', 'QB', 226.00),
 (75, 1, 'Kenneth Walker III', 'RB', 96.00),
 (76, 31, 'DK Metcalf', 'WR', 56.00),
-(77, 31, 'Jaxon Smith-Njigba', 'WR', 116.00);
+(77, 31, 'Jaxon Smith-Njigba', 'WR', 116.00),
+(78, 5, 'Álvaro Fidalgo', 'MED', 1.80),
+(79, 6, 'Roberto Alvarado', 'DEL', 1.60),
+(80, 35, 'Ángel Sepúlveda', 'DEL', 0.80),
+(81, 36, 'André-Pierre Gignac', 'DEL', 2.00);
 
 -- =====================================================
 -- Table: games
@@ -178,7 +183,8 @@ INSERT INTO `games` (`game_id`, `sport_id`, `home_team_id`, `away_team_id`, `gam
 (14, 1, 3, 30, '2026-11-08 18:00:00'),
 (15, 1, 9, 14, '2026-11-08 18:00:00'),
 (16, 1, 26, 12, '2026-11-08 18:00:00'),
-(17, 1, 33, 19, '2026-11-08 18:00:00');
+(17, 1, 33, 19, '2026-11-08 18:00:00'),
+(18, 2, 35, 36, '2026-12-18 21:00:00');
 
 -- =====================================================
 -- Table: bookmakers
@@ -274,7 +280,23 @@ INSERT INTO `props` (`prop_id`, `player_id`, `bookmaker_id`, `game_id`, `bet_typ
 (74, 74, 5, 9, 'passing_yards', 221.50, 1.90, 1.90, -0.83, '2026-11-06 19:37:39'),
 (75, 75, 6, 1, 'rushing_yards', 85.50, 1.90, 1.90, 4.66, '2026-11-06 21:40:11'),
 (76, 76, 7, 9, 'receiving_yards', 60.50, 1.90, 1.90, -5.17, '2026-11-06 19:37:39'),
-(77, 77, 1, 9, 'receiving_yards', 85.50, 1.90, 1.90, 14.60, '2026-11-06 19:37:39');
+(77, 77, 4, 9, 'receiving_yards', 85.50, 1.95, 1.85, 14.60, '2026-12-14 12:00:00'),
+(78, 78, 4, 3, 'shots_on_target', 1.50, 1.95, 1.85, 3.85, '2026-12-14 12:00:00'),
+(79, 79, 5, 3, 'shots_on_target', 1.50, 2.05, 1.78, 5.10, '2026-12-14 12:00:00'),
+(80, 80, 6, 18, 'goals', 0.50, 2.15, 1.70, 7.25, '2026-12-14 12:00:00'),
+(81, 81, 7, 18, 'shots_on_target', 1.50, 1.92, 1.88, 6.40, '2026-12-14 12:00:00'),
+(82, 1, 4, 1, 'passing_yards', 275.50, 1.96, 1.84, 6.35, '2026-12-14 12:00:00'),
+(83, 1, 5, 1, 'passing_yards', 275.50, 1.91, 1.89, 5.10, '2026-12-14 12:00:00'),
+(84, 1, 6, 1, 'passing_yards', 275.50, 1.94, 1.86, 5.88, '2026-12-14 12:00:00'),
+(85, 1, 7, 1, 'passing_yards', 275.50, 1.90, 1.90, 4.82, '2026-12-14 12:00:00'),
+(86, 77, 5, 9, 'receiving_yards', 85.50, 1.92, 1.88, 13.80, '2026-12-14 12:00:00'),
+(87, 77, 6, 9, 'receiving_yards', 85.50, 1.90, 1.90, 13.25, '2026-12-14 12:00:00'),
+(88, 77, 7, 9, 'receiving_yards', 85.50, 1.94, 1.86, 14.35, '2026-12-14 12:00:00'),
+(89, 17, 5, 4, 'receiving_yards', 88.50, 1.95, 1.85, 12.10, '2026-12-14 12:00:00'),
+(90, 17, 6, 4, 'receiving_yards', 88.50, 1.91, 1.89, 11.45, '2026-12-14 12:00:00'),
+(91, 17, 7, 4, 'receiving_yards', 88.50, 1.88, 1.92, 10.60, '2026-12-14 12:00:00'),
+(92, 5, 4, 3, 'goals', 0.50, 2.05, 1.78, 2.40, '2026-12-14 12:00:00'),
+(93, 5, 5, 3, 'goals', 0.50, 1.95, 1.85, 0.15, '2026-12-14 12:00:00');
 
 -- =====================================================
 -- Table: bet_tracker
@@ -349,7 +371,86 @@ INSERT INTO `player_heatmaps` (`heatmap_id`, `player_id`, `field_zone`, `attempt
 (1387, 13, 'left_tackle', 38, 210, 60.50),
 (1388, 13, 'middle', 60, 280, 53.30),
 (1389, 13, 'right_tackle', 34, 180, 55.90),
-(1390, 13, 'right_end', 18, 95, 50.00);
+(1390, 13, 'right_end', 18, 95, 50.00),
+(1391, 16, 'left_end', 24, 232, 70.83),
+(1392, 16, 'left_tackle', 20, 185, 75.00),
+(1393, 16, 'middle', 22, 160, 81.82),
+(1394, 16, 'right_tackle', 21, 188, 76.19),
+(1395, 16, 'right_end', 23, 218, 73.91),
+(1396, 17, 'left_end', 22, 248, 72.73),
+(1397, 17, 'left_tackle', 18, 174, 72.22),
+(1398, 17, 'middle', 19, 165, 78.95),
+(1399, 17, 'right_tackle', 21, 212, 76.19),
+(1400, 17, 'right_end', 25, 290, 76.00),
+(1401, 77, 'left_end', 21, 215, 76.19),
+(1402, 77, 'left_tackle', 26, 254, 80.77),
+(1403, 77, 'middle', 32, 318, 84.38),
+(1404, 77, 'right_tackle', 24, 229, 79.17),
+(1405, 77, 'right_end', 19, 198, 73.68);
+
+-- =====================================================
+-- Table: coverage_splits
+-- =====================================================
+DELETE FROM `coverage_splits`;
+INSERT INTO `coverage_splits` (`split_id`, `player_id`, `coverage_type`, `targets`, `receptions`, `catch_rate`) VALUES
+(1, 2, 'man', 35, 26, 74.29),
+(2, 2, 'zone', 58, 46, 79.31),
+(3, 3, 'man', 14, 11, 78.57),
+(4, 3, 'zone', 22, 18, 81.82),
+(5, 4, 'man', 29, 24, 82.76),
+(6, 4, 'zone', 41, 30, 73.17),
+(7, 16, 'man', 48, 36, 75.00),
+(8, 16, 'zone', 64, 51, 79.69),
+(9, 17, 'man', 44, 34, 77.27),
+(10, 17, 'zone', 61, 45, 73.77),
+(11, 77, 'man', 42, 33, 78.57),
+(12, 77, 'zone', 80, 66, 82.50);
+
+-- =====================================================
+-- Table: player_routes
+-- =====================================================
+DELETE FROM `player_routes`;
+INSERT INTO `player_routes` (`route_id`, `player_id`, `route_type`, `targets`, `receptions`, `yards_gained`, `catch_rate`) VALUES
+(1, 2, 'flat', 9, 8, 52, 88.89),
+(2, 2, 'slant', 11, 8, 87, 72.73),
+(3, 2, 'comeback', 4, 3, 38, 75.00),
+(4, 2, 'curl', 16, 13, 141, 81.25),
+(5, 2, 'out', 10, 7, 76, 70.00),
+(6, 2, 'dig', 14, 11, 158, 78.57),
+(7, 2, 'corner', 6, 3, 61, 50.00),
+(8, 2, 'post', 8, 5, 109, 62.50),
+(9, 2, 'go', 5, 2, 58, 40.00),
+(10, 4, 'flat', 22, 19, 148, 86.36),
+(11, 4, 'slant', 9, 7, 63, 77.78),
+(12, 4, 'curl', 6, 5, 41, 83.33),
+(13, 4, 'out', 8, 6, 44, 75.00),
+(14, 4, 'dig', 4, 3, 37, 75.00),
+(15, 4, 'go', 2, 1, 29, 50.00),
+(16, 3, 'flat', 16, 14, 104, 87.50),
+(17, 3, 'slant', 6, 5, 39, 83.33),
+(18, 3, 'curl', 5, 4, 28, 80.00),
+(19, 3, 'out', 6, 4, 31, 66.67),
+(20, 3, 'dig', 3, 2, 23, 66.67),
+(21, 16, 'slant', 20, 16, 184, 80.00),
+(22, 16, 'curl', 18, 14, 152, 77.78),
+(23, 16, 'out', 15, 11, 112, 73.33),
+(24, 16, 'dig', 16, 12, 168, 75.00),
+(25, 16, 'go', 14, 7, 174, 50.00),
+(26, 16, 'post', 12, 8, 156, 66.67),
+(27, 17, 'slant', 16, 13, 156, 81.25),
+(28, 17, 'comeback', 14, 10, 142, 71.43),
+(29, 17, 'curl', 17, 13, 148, 76.47),
+(30, 17, 'out', 15, 11, 129, 73.33),
+(31, 17, 'dig', 18, 14, 198, 77.78),
+(32, 17, 'post', 13, 9, 184, 69.23),
+(33, 17, 'go', 12, 7, 172, 58.33),
+(34, 77, 'flat', 14, 12, 92, 85.71),
+(35, 77, 'slant', 24, 20, 232, 83.33),
+(36, 77, 'curl', 20, 17, 188, 85.00),
+(37, 77, 'out', 18, 14, 154, 77.78),
+(38, 77, 'dig', 22, 18, 246, 81.82),
+(39, 77, 'corner', 12, 9, 148, 75.00),
+(40, 77, 'post', 12, 9, 154, 75.00);
 
 -- =====================================================
 -- Table: player_game_logs
@@ -740,6 +841,26 @@ INSERT INTO `player_game_logs` (`player_id`, `opponent_abbr`, `stat_type`, `stat
 (1, 'LV', 'passing_yards', 225.00, '2026-10-04', '0'),
 (1, 'LAC', 'passing_yards', 272.00, '2026-10-18', 1),
 (1, 'SEA', 'passing_yards', 165.00, '2026-10-26', '0'),
-(1, 'DEN', 'passing_yards', 321.00, '2026-11-01', '0');
+(1, 'DEN', 'passing_yards', 321.00, '2026-11-01', '0'),
+(78, 'CHIV', 'shots_on_target', 2.00, '2026-11-02', 1),
+(78, 'CRZ', 'shots_on_target', 1.00, '2026-10-25', '0'),
+(78, 'PUM', 'shots_on_target', 2.00, '2026-10-18', 1),
+(78, 'TOL', 'shots_on_target', 2.00, '2026-10-11', '0'),
+(78, 'MTY', 'shots_on_target', 2.00, '2026-10-04', 1),
+(79, 'AME', 'shots_on_target', 2.00, '2026-11-02', '0'),
+(79, 'TIG', 'shots_on_target', 1.00, '2026-10-25', 1),
+(79, 'MTY', 'shots_on_target', 2.00, '2026-10-18', '0'),
+(79, 'PUM', 'shots_on_target', 1.00, '2026-10-11', 1),
+(79, 'PAC', 'shots_on_target', 2.00, '2026-10-04', 1),
+(80, 'TIG', 'goals', 1.00, '2026-11-02', 1),
+(80, 'AME', 'goals', 1.00, '2026-10-25', '0'),
+(80, 'TOL', 'goals', 0.00, '2026-10-18', 1),
+(80, 'MTY', 'goals', 1.00, '2026-10-11', '0'),
+(80, 'PUM', 'goals', 1.00, '2026-10-04', 1),
+(81, 'CAZ', 'shots_on_target', 2.00, '2026-11-02', '0'),
+(81, 'CHIV', 'shots_on_target', 3.00, '2026-10-25', 1),
+(81, 'MTY', 'shots_on_target', 1.00, '2026-10-18', 1),
+(81, 'TOL', 'shots_on_target', 2.00, '2026-10-11', '0'),
+(81, 'AME', 'shots_on_target', 2.00, '2026-10-04', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

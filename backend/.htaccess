@@ -1,0 +1,18 @@
+# MatchupIQ Backend - Apache Web Root Security Rules
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct HTTP access to internal MVC layers, database scripts, and test suites
+    RewriteRule ^(config|controllers|models|repositories|services|middlewares|database|tests)(/.*)?$ - [F,L,NC]
+
+    # Block direct HTTP access to environment files and SQL scripts
+    RewriteRule (^|/)\.env(\..*)?$ - [F,L,NC]
+    RewriteRule \.sql$ - [F,L,NC]
+</IfModule>
+
+# Defense-in-depth file access restrictions
+<FilesMatch "(^\.env(\..+)?$|\.sql$|^Dockerfile$|^composer\.(json|lock)$)">
+    Require all denied
+</FilesMatch>

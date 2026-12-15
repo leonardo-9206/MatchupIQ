@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, LogIn, UserPlus, Lock, Mail, User, AlertCircle } from 'lucide-react';
 import Button from './common/Button.jsx';
 import { loginUser, registerUser } from '../services/authService.js';
@@ -10,6 +10,15 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Synchronize modal mode and clear sensitive/stale fields whenever opened or mode changes
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError('');
+      setPassword('');
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
@@ -54,10 +63,12 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
 
       <div className="relative w-full max-w-md rounded-2xl border border-slate-800 bg-[#070B16] p-6 shadow-2xl z-10 text-slate-100">
-        
+
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Cerrar ventana de autenticación"
           className="absolute top-4 right-4 rounded-lg p-1 text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
         >
           <X className="h-5 w-5" />
@@ -158,7 +169,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
               ¿No tienes cuenta?{' '}
               <button
                 type="button"
-                onClick={() => { setMode('register'); setError(''); }}
+                onClick={() => { setMode('register'); setError(''); setPassword(''); }}
                 className="font-bold text-brand-cyan hover:underline ml-1"
               >
                 Regístrate aquí
@@ -169,7 +180,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
               ¿Ya tienes cuenta?{' '}
               <button
                 type="button"
-                onClick={() => { setMode('login'); setError(''); }}
+                onClick={() => { setMode('login'); setError(''); setPassword(''); }}
                 className="font-bold text-brand-cyan hover:underline ml-1"
               >
                 Inicia sesión

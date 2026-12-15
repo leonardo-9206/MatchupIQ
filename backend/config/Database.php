@@ -19,7 +19,8 @@ class Database
         foreach ($requiredVars as $var) {
             $val = getenv($var);
             if ($val === false || trim($val) === '') {
-                throw new RuntimeException("Error crítico: Configuración de base de datos incompleta en .env");
+                error_log("Database Configuration Error: Missing required environment variable {$var}");
+                throw new RuntimeException('Database configuration is incomplete.');
             }
         }
 
@@ -59,7 +60,7 @@ class Database
             $this->connection = new PDO($dsn, $user, $password, $options);
         } catch (PDOException $e) {
             error_log('Database Connection Error: ' . $e->getMessage());
-            throw new Exception('Database connection failed: ' . $e->getMessage());
+            throw new Exception('Database connection failed.');
         }
     }
 

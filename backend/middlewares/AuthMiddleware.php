@@ -1,8 +1,6 @@
 <?php
 /**
- * AuthMiddleware
- * Manages secure PHP sessions and route access protection.
- * Follows OWASP recommendations for session cookie security.
+ * Manages PHP session lifecycle, cookie security parameters, and role-based route guards.
  */
 
 require_once __DIR__ . '/../config/Response.php';
@@ -14,7 +12,7 @@ class AuthMiddleware
      */
     public static function initSession(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             // Configure cookie attributes before session_start()
             $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
                 || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
@@ -24,8 +22,8 @@ class AuthMiddleware
                 'path' => '/',
                 'domain' => '',
                 'secure' => $isHttps,
-                'httponly' => true,      // Mitigate XSS attacks by preventing JS cookie access
-                'samesite' => 'Lax'      // Mitigate CSRF attacks
+                'httponly' => true,                    // Mitigate XSS attacks by preventing JS cookie access
+                'samesite' => $isHttps ? 'None' : 'Lax' // Allow cross-site cookies over HTTPS (Vercel <-> Render), Lax locally
             ]);
 
             session_start();

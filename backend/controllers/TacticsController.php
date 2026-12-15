@@ -1,102 +1,116 @@
 <?php
 /**
- * TacticsController
- * Handles request validation and orchestrates NFL tactical analytics endpoints
- * for rushing zone heatmaps, defensive coverage splits (Man vs Zone), and receiver route trees.
+ * HTTP controller for NFL tactical analytics: field heatmaps, coverage splits, and route trees.
  */
 
-require_once __DIR__ . '/../models/Heatmap.php';
-require_once __DIR__ . '/../models/Coverage.php';
+require_once __DIR__ . '/../repositories/PlayerRepository.php';
+require_once __DIR__ . '/../repositories/HeatmapRepository.php';
+require_once __DIR__ . '/../repositories/CoverageRepository.php';
 require_once __DIR__ . '/../services/HeatmapEngine.php';
+require_once __DIR__ . '/../services/CoverageService.php';
 require_once __DIR__ . '/../config/Response.php';
 
 class TacticsController
 {
+    private PlayerRepositoryInterface $playerRepository;
+    private HeatmapRepositoryInterface $heatmapRepository;
+    private CoverageRepositoryInterface $coverageRepository;
     private HeatmapEngine $heatmapEngine;
+    private CoverageService $coverageService;
 
-    public function __construct()
-    {
-        $this->heatmapEngine = new HeatmapEngine();
+    public function __construct(
+        ?PlayerRepositoryInterface $playerRepository = null,
+        ?HeatmapRepositoryInterface $heatmapRepository = null,
+        ?CoverageRepositoryInterface $coverageRepository = null,
+        ?HeatmapEngine $heatmapEngine = null,
+        ?CoverageService $coverageService = null
+    ) {
+        $this->playerRepository = $playerRepository ?? new PlayerRepository();
+        $this->heatmapRepository = $heatmapRepository ?? new HeatmapRepository();
+        $this->coverageRepository = $coverageRepository ?? new CoverageRepository();
+        $this->heatmapEngine = $heatmapEngine ?? new HeatmapEngine();
+        $this->coverageService = $coverageService ?? new CoverageService();
     }
 
     /**
-     * Returns the 5-zone rushing heatmap breakdown for a given NFL player.
+     * Returns the 5-zone tactical heatmap breakdown (rushing lanes for RB/QB, receiving zones for WR/TE).
      * GET /api/tactics/heatmap.php?player_id=3
      */
     public function heatmap(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
         }
 
         try {
-            $heatmapModel = new Heatmap();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $zones = $heatmapModel->getZonesByPlayerId($playerId);
-            if (empty($zones)) {
+            $zones = $this->heatmapRepository->getZonesByPlayerId((int) $playerId);
+            $breakdown = $this->heatmapEngine->buildHeatmapBreakdown($player, $zones);
+
+            if (empty($breakdown['zones'])) {
                 Response::error('No tactical heatmap data found for the specified player.', 404);
             }
 
-            $breakdown = $this->heatmapEngine->buildHeatmapBreakdown($player, $zones);
-
             Response::success('Player heatmap data retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Heatmap Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player heatmap data. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player heatmap data.', 500);
         }
     }
 
     /**
      * Returns the Man vs Zone coverage performance breakdown and matchup projection for a given NFL player.
-     * GET /api/tactics/coverage.php?player_id=2&zone_rate=70
+     * Supports optional `opponent_zone_rate` or `zone_rate` parameter (0-100, default 70.0).
+     * GET /api/tactics/coverage.php?player_id=2&opponent_zone_rate=80
      */
     public function coverage(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
         }
 
         $opponentZoneRate = 70.0;
-        if (isset($_GET['zone_rate']) && $_GET['zone_rate'] !== '') {
-            if (!is_numeric($_GET['zone_rate'])) {
-                Response::error('Parameter "zone_rate" must be a numeric percentage between 0 and 100.', 400);
+        $rawZoneRate = $_GET['opponent_zone_rate'] ?? $_GET['zone_rate'] ?? null;
+        if ($rawZoneRate !== null && $rawZoneRate !== '') {
+            if (!is_numeric($rawZoneRate)) {
+                Response::error('Parameter "opponent_zone_rate" must be a numeric percentage between 0 and 100.', 400);
             }
-            $parsedZoneRate = (float) $_GET['zone_rate'];
+            $parsedZoneRate = (float) $rawZoneRate;
             if ($parsedZoneRate < 0.0 || $parsedZoneRate > 100.0) {
-                Response::error('Parameter "zone_rate" must be between 0 and 100.', 400);
+                Response::error('Parameter "opponent_zone_rate" must be between 0 and 100.', 400);
             }
             $opponentZoneRate = $parsedZoneRate;
         }
 
         try {
-            $heatmapModel = new Heatmap();
-            $coverageModel = new Coverage();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
 
-            $splits = $coverageModel->getSplitsByPlayerId($playerId);
-            if (empty($splits)) {
+            $splits = $this->coverageRepository->getSplitsByPlayerId((int) $playerId);
+            $breakdown = $this->coverageService->buildCoverageBreakdown($player, $splits, $opponentZoneRate);
+
+            if (empty($breakdown['splits'])) {
                 Response::error('No coverage split data found for the specified player.', 404);
             }
 
-            $breakdown = $this->heatmapEngine->buildCoverageBreakdown($player, $splits, $opponentZoneRate);
-
             Response::success('Player coverage splits retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Coverage Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player coverage splits. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player coverage splits.', 500);
         }
     }
 
@@ -106,16 +120,14 @@ class TacticsController
      */
     public function routes(): void
     {
-        $playerId = filter_input(INPUT_GET, 'player_id', FILTER_VALIDATE_INT);
+        $playerId = isset($_GET['player_id']) ? filter_var($_GET['player_id'], FILTER_VALIDATE_INT) : false;
 
         if ($playerId === false || $playerId === null || $playerId <= 0) {
             Response::error('A valid positive integer "player_id" parameter is required.', 400);
         }
 
         try {
-            $heatmapModel = new Heatmap();
-
-            $player = $heatmapModel->getPlayerById($playerId);
+            $player = $this->playerRepository->findById((int) $playerId);
             if (!$player) {
                 Response::error('Player not found.', 404);
             }
@@ -126,9 +138,11 @@ class TacticsController
             }
 
             Response::success('Player route tree data retrieved successfully.', $breakdown, 200);
+        } catch (ResponseSentException $e) {
+            throw $e;
         } catch (Throwable $e) {
             error_log('TacticsController Routes Error: ' . $e->getMessage());
-            Response::error('Failed to retrieve player route tree data. ' . $e->getMessage(), 500);
+            Response::error('Failed to retrieve player route tree data.', 500);
         }
     }
 }

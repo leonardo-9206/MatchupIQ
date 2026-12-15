@@ -8,8 +8,8 @@ on:
 
 jobs:
   backend-tests:
-    name: Backend Integration Tests & Security
-    runs-on: ubuntu-latest
+    name: Backend PHPUnit Coverage (>=90%) & Integration Tests
+    runs-on: ubuntu-24.04
 
     services:
       mysql:
@@ -25,12 +25,24 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup PHP Environment
+      - name: Setup PHP Environment with PCOV
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: pdo, pdo_mysql, curl, mbstring, json
-          coverage: none
+          extensions: pdo, pdo_mysql, pdo_sqlite, curl, mbstring, json, xml
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Install Backend Dev Dependencies (PHPUnit)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run PHPUnit Suite with Coverage Report
+        working-directory: backend
+        run: vendor/bin/phpunit --configuration phpunit.xml --coverage-text --coverage-clover coverage/clover.xml --coverage-html coverage/html
+
+      - name: Enforce Backend Coverage Threshold (>= 90%)
+        run: php backend/tests/check_coverage.php backend/coverage/clover.xml 90
 
       - name: Import Database Schema and Seed Data
         run: |
@@ -41,6 +53,9 @@ jobs:
           fi
           if [ -f backend/database/migrations/20261105_create_player_game_logs.sql ]; then
             mysql -h 127.0.0.1 -u root -proot matchupiq_db < backend/database/migrations/20261105_create_player_game_logs.sql
+          fi
+          if [ -f backend/database/migrations/20261214_create_player_routes.sql ]; then
+            mysql -h 127.0.0.1 -u root -proot matchupiq_db < backend/database/migrations/20261214_create_player_routes.sql
           fi
 
       - name: Configure Environment Variables
@@ -64,13 +79,13 @@ jobs:
         run: |
           curl -f http://127.0.0.1:8000/api/health-check.php
 
-      - name: Execute Automated Integration Test Suite
+      - name: Execute HTTP Integration Test Suite
         run: |
           php backend/tests/run_tests.php http://127.0.0.1:8000
 
-  frontend-build:
-    name: Frontend Build & Compilation Check
-    runs-on: ubuntu-latest
+  frontend-tests:
+    name: Frontend Coverage (>=90%), Build & Playwright E2E
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout Code
@@ -87,6 +102,18 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Run Vite Build Check
+      - name: Run Vitest Unit Suite with Coverage Gate (>= 90%)
+        working-directory: frontend
+        run: npm run test:coverage
+
+      - name: Run Vite Production Build
         working-directory: frontend
         run: npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Suite
+        working-directory: frontend
+        run: npm run test:e2e

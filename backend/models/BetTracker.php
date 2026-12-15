@@ -1,218 +1,101 @@
 <?php
 /**
- * BetTracker Model (DataSource)
- * Encapsulates all database interactions for the bet_tracker table.
- * Implements strict BOLA (Broken Object Level Authorization) controls by requiring user_id on state modifications.
- * Adheres to 3NF relational schema and utilizes prepared statements.
+ * BetTracker Domain Model (DTO)
+ * Pure entity representing a tracked user bet pick and its joined prop/game context.
+ * Contains zero database or PDO dependencies.
  */
-
-require_once __DIR__ . '/../config/Database.php';
 
 class BetTracker
 {
-    private PDO $db;
+    public function __construct(
+        public readonly int $betId,
+        public readonly int $userId,
+        public readonly int $propId,
+        public readonly float $takenOdds,
+        public readonly float $stakeAmount,
+        public readonly string $status = 'pending',
+        public readonly ?string $notes = null,
+        public readonly ?string $createdAt = null,
+        public readonly ?string $betType = null,
+        public readonly ?float $lineOver = null,
+        public readonly ?float $oddsOver = null,
+        public readonly ?float $calculatedEdge = null,
+        public readonly ?int $playerId = null,
+        public readonly ?string $playerName = null,
+        public readonly ?string $playerPosition = null,
+        public readonly ?string $teamName = null,
+        public readonly ?string $teamAbbreviation = null,
+        public readonly ?string $opponentAbbreviation = null,
+        public readonly ?string $bookmakerName = null,
+        public readonly ?string $gameDate = null
+    ) {}
 
-    public function __construct()
+    /**
+     * Hydrates a BetTracker DTO from a relational database row.
+     */
+    public static function fromArray(array $row): self
     {
-        $this->db = Database::getInstance()->getConnection();
+        return new self(
+            betId: (int) ($row['bet_id'] ?? 0),
+            userId: (int) ($row['user_id'] ?? 0),
+            propId: (int) ($row['prop_id'] ?? 0),
+            takenOdds: (float) ($row['taken_odds'] ?? 0.0),
+            stakeAmount: (float) ($row['stake_amount'] ?? 0.0),
+            status: (string) ($row['status'] ?? 'pending'),
+            notes: isset($row['notes']) ? (string) $row['notes'] : null,
+            createdAt: isset($row['created_at']) ? (string) $row['created_at'] : null,
+            betType: isset($row['bet_type']) ? (string) $row['bet_type'] : null,
+            lineOver: isset($row['line_over']) ? (float) $row['line_over'] : null,
+            oddsOver: isset($row['odds_over']) ? (float) $row['odds_over'] : null,
+            calculatedEdge: isset($row['calculated_edge']) ? (float) $row['calculated_edge'] : null,
+            playerId: isset($row['player_id']) ? (int) $row['player_id'] : null,
+            playerName: isset($row['player_name']) ? (string) $row['player_name'] : null,
+            playerPosition: isset($row['player_position']) ? (string) $row['player_position'] : null,
+            teamName: isset($row['team_name']) ? (string) $row['team_name'] : null,
+            teamAbbreviation: isset($row['team_abbreviation']) ? (string) $row['team_abbreviation'] : null,
+            opponentAbbreviation: isset($row['opponent_abbreviation']) ? (string) $row['opponent_abbreviation'] : null,
+            bookmakerName: isset($row['bookmaker_name']) ? (string) $row['bookmaker_name'] : null,
+            gameDate: isset($row['game_date']) ? (string) $row['game_date'] : null
+        );
     }
 
     /**
-     * Retrieves all bets belonging to a specific authenticated user, enriched with prop, player, team, and game details.
-     *
-     * @param int $userId Authenticated user ID
-     * @param string|null $statusFilter Optional filter: 'pending', 'won', 'lost', 'void'
-     * @return array List of user bets
+     * Serializes the BetTracker DTO to the JSON-compatible associative array contract.
      */
-    public function getByUserId(int $userId, ?string $statusFilter = null): array
+    public function toArray(): array
     {
-        $sql = "SELECT 
-                    b.bet_id,
-                    b.user_id,
-                    b.prop_id,
-                    CAST(b.taken_odds AS FLOAT) AS taken_odds,
-                    CAST(b.stake_amount AS FLOAT) AS stake_amount,
-                    b.status,
-                    b.notes,
-                    b.created_at,
-                    p.bet_type,
-                    CAST(p.line_over AS FLOAT) AS line_over,
-                    CAST(p.odds_over AS FLOAT) AS odds_over,
-                    CAST(p.calculated_edge AS FLOAT) AS calculated_edge,
-                    pl.player_id,
-                    pl.name AS player_name,
-                    pl.position AS player_position,
-                    t.name AS team_name,
-                    t.abbreviation AS team_abbreviation,
-                    bm.name AS bookmaker_name,
-                    g.game_date
-                FROM bet_tracker b
-                INNER JOIN props p ON b.prop_id = p.prop_id
-                INNER JOIN players pl ON p.player_id = pl.player_id
-                INNER JOIN teams t ON pl.team_id = t.team_id
-                INNER JOIN bookmakers bm ON p.bookmaker_id = bm.bookmaker_id
-                INNER JOIN games g ON p.game_id = g.game_id
-                WHERE b.user_id = :user_id";
-
-        if ($statusFilter !== null && in_array($statusFilter, ['pending', 'won', 'lost', 'void'], true)) {
-            $sql .= " AND b.status = :status";
-        }
-
-        $sql .= " ORDER BY b.created_at DESC";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
-
-        if ($statusFilter !== null && in_array($statusFilter, ['pending', 'won', 'lost', 'void'], true)) {
-            $stmt->bindValue(':status', $statusFilter, PDO::PARAM_STR);
-        }
-
-        $stmt->execute();
-        return $stmt->fetchAll();
-    }
-
-    /**
-     * Find a single bet by ID and ensure ownership by user (BOLA protection).
-     */
-    public function findByIdAndUser(int $betId, int $userId): ?array
-    {
-        $sql = "SELECT 
-                    b.bet_id,
-                    b.user_id,
-                    b.prop_id,
-                    CAST(b.taken_odds AS FLOAT) AS taken_odds,
-                    CAST(b.stake_amount AS FLOAT) AS stake_amount,
-                    b.status,
-                    b.notes,
-                    b.created_at,
-                    p.bet_type,
-                    CAST(p.line_over AS FLOAT) AS line_over,
-                    pl.name AS player_name,
-                    t.name AS team_name,
-                    bm.name AS bookmaker_name
-                FROM bet_tracker b
-                INNER JOIN props p ON b.prop_id = p.prop_id
-                INNER JOIN players pl ON p.player_id = pl.player_id
-                INNER JOIN teams t ON pl.team_id = t.team_id
-                INNER JOIN bookmakers bm ON p.bookmaker_id = bm.bookmaker_id
-                WHERE b.bet_id = :bet_id AND b.user_id = :user_id
-                LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':bet_id', $betId, PDO::PARAM_INT);
-        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
-        $stmt->execute();
-
-        $result = $stmt->fetch();
-        return $result ?: null;
-    }
-
-    /**
-     * Creates a new bet log entry.
-     */
-    public function create(int $userId, int $propId, float $takenOdds, float $stakeAmount, ?string $notes = null): int
-    {
-        $sql = "INSERT INTO bet_tracker (user_id, prop_id, taken_odds, stake_amount, status, notes, created_at)
-                VALUES (:user_id, :prop_id, :taken_odds, :stake_amount, 'pending', :notes, NOW())";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
-        $stmt->bindValue(':prop_id', $propId, PDO::PARAM_INT);
-        $stmt->bindValue(':taken_odds', $takenOdds);
-        $stmt->bindValue(':stake_amount', $stakeAmount);
-        $stmt->bindValue(':notes', $notes, $notes !== null ? PDO::PARAM_STR : PDO::PARAM_NULL);
-        $stmt->execute();
-
-        return (int) $this->db->lastInsertId();
-    }
-
-    /**
-     * Updates an existing bet's status or notes, strictly scoped to user_id (BOLA protection).
-     */
-    public function update(int $betId, int $userId, string $status, ?string $notes = null): bool
-    {
-        $sql = "UPDATE bet_tracker 
-                SET status = :status, notes = :notes 
-                WHERE bet_id = :bet_id AND user_id = :user_id";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':status', $status, PDO::PARAM_STR);
-        $stmt->bindValue(':notes', $notes, $notes !== null ? PDO::PARAM_STR : PDO::PARAM_NULL);
-        $stmt->bindValue(':bet_id', $betId, PDO::PARAM_INT);
-        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
-
-        $stmt->execute();
-        return $stmt->rowCount() > 0;
-    }
-
-    /**
-     * Deletes a bet entry, strictly scoped to user_id (BOLA protection).
-     */
-    public function delete(int $betId, int $userId): bool
-    {
-        $sql = "DELETE FROM bet_tracker WHERE bet_id = :bet_id AND user_id = :user_id";
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':bet_id', $betId, PDO::PARAM_INT);
-        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
-
-        $stmt->execute();
-        return $stmt->rowCount() > 0;
-    }
-
-    /**
-     * Calculates summary performance metrics for an authenticated user (ROI, Win Rate, Net Profit).
-     */
-    public function getUserPerformanceMetrics(int $userId): array
-    {
-        $bets = $this->getByUserId($userId);
-
-        $totalBets = count($bets);
-        $totalStaked = 0.0;
-        $totalReturned = 0.0;
-        $wonBets = 0;
-        $lostBets = 0;
-        $pendingBets = 0;
-        $voidBets = 0;
-
-        foreach ($bets as $bet) {
-            $stake = (float) $bet['stake_amount'];
-            $odds = (float) $bet['taken_odds'];
-            $status = $bet['status'];
-
-            if ($status === 'won') {
-                $wonBets++;
-                $totalStaked += $stake;
-                $totalReturned += ($stake * $odds);
-            } elseif ($status === 'lost') {
-                $lostBets++;
-                $totalStaked += $stake;
-            } elseif ($status === 'pending') {
-                $pendingBets++;
-            } elseif ($status === 'void') {
-                $voidBets++;
-                // In void/push, the stake is refunded
-                $totalStaked += $stake;
-                $totalReturned += $stake;
-            }
-        }
-
-        $settledBets = $wonBets + $lostBets;
-        $netProfit = $totalReturned - $totalStaked;
-        $winRate = $settledBets > 0 ? round(($wonBets / $settledBets) * 100.0, 2) : 0.0;
-        $roi = $totalStaked > 0 ? round(($netProfit / $totalStaked) * 100.0, 2) : 0.0;
-
-        return [
-            'total_bets'    => $totalBets,
-            'settled_bets'  => $settledBets,
-            'won_bets'      => $wonBets,
-            'lost_bets'     => $lostBets,
-            'pending_bets'  => $pendingBets,
-            'void_bets'     => $voidBets,
-            'win_rate'      => $winRate,
-            'total_staked'  => round($totalStaked, 2),
-            'total_returned'=> round($totalReturned, 2),
-            'net_profit'    => round($netProfit, 2),
-            'roi_percentage'=> $roi
+        $data = [
+            'bet_id'                => $this->betId,
+            'user_id'               => $this->userId,
+            'prop_id'               => $this->propId,
+            'taken_odds'            => $this->takenOdds,
+            'stake_amount'          => $this->stakeAmount,
+            'status'                => $this->status,
+            'notes'                 => $this->notes,
+            'created_at'            => $this->createdAt,
+            'bet_type'              => $this->betType,
+            'line_over'             => $this->lineOver,
+            'player_name'           => $this->playerName,
+            'player_position'       => $this->playerPosition,
+            'team_name'             => $this->teamName,
+            'team_abbreviation'     => $this->teamAbbreviation,
+            'opponent_abbreviation' => $this->opponentAbbreviation,
+            'bookmaker_name'        => $this->bookmakerName,
         ];
+
+        if ($this->oddsOver !== null) {
+            $data['odds_over'] = $this->oddsOver;
+        }
+        if ($this->calculatedEdge !== null) {
+            $data['calculated_edge'] = $this->calculatedEdge;
+        }
+        if ($this->playerId !== null) {
+            $data['player_id'] = $this->playerId;
+        }
+        if ($this->gameDate !== null) {
+            $data['game_date'] = $this->gameDate;
+        }
+
+        return $data;
     }
 }

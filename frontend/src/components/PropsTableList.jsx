@@ -1,7 +1,9 @@
 import React from 'react';
-import { Layers, Star, BarChart2, Check, ArrowRight } from 'lucide-react';
+import { Layers, RefreshCw } from 'lucide-react';
+import Button from './common/Button.jsx';
+import PropTableRow from './props/PropTableRow.jsx';
 
-export default function PropsTableList({ props, onOpenStats, searchQuery }) {
+export default function PropsTableList({ props, onOpenStats, searchQuery, selectedSport = 'all', onRetry }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Clean Section Header */}
@@ -21,10 +23,17 @@ export default function PropsTableList({ props, onOpenStats, searchQuery }) {
       </div>
 
       {props.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-12 text-center">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1527] p-12 text-center space-y-3">
           <p className="text-slate-400 text-sm">
-            No se encontraron proposiciones que coincidan con "{searchQuery}".
+            {searchQuery?.trim()
+              ? `No se encontraron proposiciones que coincidan con "${searchQuery}".`
+              : `No hay proposiciones disponibles para ${selectedSport === 'ligamx' ? 'Liga MX' : selectedSport === 'nfl' ? 'NFL' : 'esta selección'} en este momento.`}
           </p>
+          {!searchQuery?.trim() && onRetry && (
+            <Button variant="secondary" size="sm" icon={RefreshCw} onClick={onRetry}>
+              <span>Actualizar catálogo</span>
+            </Button>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-cyan/20 bg-[#0D1527] shadow-xl">
@@ -47,133 +56,18 @@ export default function PropsTableList({ props, onOpenStats, searchQuery }) {
 
               {/* Table Body */}
               <tbody className="divide-y divide-slate-800/80 font-sans">
-                {props.map((p) => {
-                  return (
-                    <tr
-                      key={p.prop_id}
-                      className="group transition-colors hover:bg-[#131E35]/70"
-                    >
-                      {/* Player & Match */}
-                      <td className="px-4 py-4 sm:px-6">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase font-mono ${
-                              p.sport_slug === 'nfl'
-                                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            }`}
-                          >
-                            {p.sport_slug.toUpperCase()}
-                          </span>
-                          <div>
-                            <span className="font-display text-sm font-bold text-white group-hover:text-brand-cyan transition-colors">
-                              {p.player_name}
-                            </span>
-                            <span className="ml-2 font-mono text-[11px] text-slate-400">
-                              ({p.player_position} · {p.team_abbreviation})
-                            </span>
-                            <div className="text-[11px] text-slate-400">
-                              vs {p.opponent_abbreviation} (Def #{p.opponent_rank})
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Market / Prop Type */}
-                      <td className="px-4 py-4 font-medium text-slate-200">
-                        {p.bet_type_display}
-                      </td>
-
-                      {/* Line Over */}
-                      <td className="px-4 py-4 text-center font-mono text-sm font-bold text-white">
-                        {p.line_over}
-                      </td>
-
-                      {/* DraftKings */}
-                      <td className="px-3 py-4 text-center">
-                        <BookmakerCell
-                          bookmaker="DraftKings"
-                          odds={p.bookmakers_odds?.find((b) => b.name === 'DraftKings')}
-                        />
-                      </td>
-
-                      {/* FanDuel */}
-                      <td className="px-3 py-4 text-center">
-                        <BookmakerCell
-                          bookmaker="FanDuel"
-                          odds={p.bookmakers_odds?.find((b) => b.name === 'FanDuel')}
-                        />
-                      </td>
-
-                      {/* BetMGM */}
-                      <td className="px-3 py-4 text-center">
-                        <BookmakerCell
-                          bookmaker="BetMGM"
-                          odds={p.bookmakers_odds?.find((b) => b.name === 'BetMGM')}
-                        />
-                      </td>
-
-                      {/* Caesars */}
-                      <td className="px-3 py-4 text-center">
-                        <BookmakerCell
-                          bookmaker="Caesars"
-                          odds={p.bookmakers_odds?.find((b) => b.name === 'Caesars')}
-                        />
-                      </td>
-
-                      {/* Value Edge */}
-                      <td className="px-4 py-4 text-center font-mono">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
-                            p.calculated_edge >= 0
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-edge-positive'
-                              : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
-                          }`}
-                        >
-                          {p.calculated_edge > 0 ? `+${p.calculated_edge}%` : `${p.calculated_edge}%`}
-                        </span>
-                      </td>
-
-                      {/* Action */}
-                      <td className="px-4 py-4 text-right sm:px-6">
-                        <button
-                          onClick={() => onOpenStats(p)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-cyan/40 bg-brand-cyan/10 px-3 py-1.5 text-xs font-semibold text-brand-cyan hover:bg-brand-cyan hover:text-slate-950 transition-all"
-                        >
-                          <BarChart2 className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Ver Análisis</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {props.map((prop) => (
+                  <PropTableRow
+                    key={prop.prop_id}
+                    prop={prop}
+                    onOpenStats={onOpenStats}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
         </div>
       )}
     </section>
-  );
-}
-
-function BookmakerCell({ odds }) {
-  if (!odds) {
-    return <span className="font-mono text-slate-600">-</span>;
-  }
-
-  return (
-    <div
-      className={`inline-flex flex-col items-center justify-center rounded-lg px-2 py-1 font-mono text-xs transition-all ${
-        odds.is_best
-          ? 'border border-amber-500/40 bg-amber-500/15 text-amber-300 font-bold shadow-sm'
-          : 'text-slate-300'
-      }`}
-    >
-      <div className="flex items-center gap-0.5">
-        {odds.is_best && <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />}
-        <span>{odds.over}</span>
-      </div>
-      <span className="text-[10px] text-slate-400">({odds.line})</span>
-    </div>
   );
 }

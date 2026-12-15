@@ -1,7 +1,5 @@
-// Mock data for the FieldHeatmap component.
-// The shape mirrors what GET /api/tactics/heatmap.php is expected to return:
-// one row per `player_heatmaps` record (see Docs/DATA_DICTIONARY.md, table 2.10).
-// Only used as a fallback by src/services/tacticsService.js when the backend is offline.
+// Reference fallback data for FieldHeatmap when the tactics endpoint is unreachable.
+// Mirrors the player_heatmaps record shape returned by GET /api/tactics/heatmap.php.
 
 export const mockPlayers = [
   { player_id: 3, name: 'Isiah Pacheco', position: 'RB', team: 'KC' },
