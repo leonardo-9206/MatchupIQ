@@ -130,10 +130,7 @@ class BetTrackerService
     }
 
     /**
-     * Partially or fully updates a bet owned by the authenticated user (BOLA enforced).
-     * Preserves existing notes when only status is updated, and preserves status when only notes are updated.
-     *
-     * @param array<string, mixed> $fields Allowed keys: 'status', 'notes'
+     * Partially or fully updates a bet owned by the authenticated user, preserving omitted fields.
      */
     public function updateBet(int $userId, int $betId, array $fields): ?array
     {

@@ -7,13 +7,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 /**
- * CLI Script: Sync Full 32-Team NFL Rosters & Generate Active Betting Props
- * 
- * Ensures all 260+ NFL players across 32 teams exist in MySQL, have their real
- * calendar game assigned, active props created, and tactical profiles populated.
- *
- * Usage:
- *   php backend/database/sync_all_rosters_and_props.php
+ * CLI script to synchronize 32-team NFL rosters, scheduled games, active props, and tactical profiles.
+ * Usage: php backend/database/sync_all_rosters_and_props.php
  */
 
 require_once __DIR__ . '/../config/Database.php';

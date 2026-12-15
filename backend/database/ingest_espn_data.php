@@ -7,11 +7,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 /**
- * CLI Script: Ingest Real Historical Game Logs & Sync Rosters from ESPN API
- * Usage:
- *   php backend/database/ingest_espn_data.php              (Syncs teams, preset game logs)
- *   php backend/database/ingest_espn_data.php --rosters    (Syncs all 32 NFL teams & full player rosters)
- *   php backend/database/ingest_espn_data.php --all        (Syncs teams, full rosters & game logs)
+ * CLI script to sync NFL franchises, player rosters, and recent ESPN game logs.
+ * Usage: php backend/database/ingest_espn_data.php [--rosters] [--all]
  */
 
 require_once __DIR__ . '/../config/Database.php';
@@ -36,7 +33,7 @@ try {
     // 2. Sync Rosters if requested
     if ($syncRosters) {
         echo "[*] Step 2: Synchronizing offensive player rosters from ESPN 32-team rosters...\n";
-        // Pre-cataloged offensive list from Sprint 3
+        // Default cataloged offensive skill players
         $defaultSkillPlayers = [
             'Josh Allen', 'James Cook III', 'Ray Davis', 'DJ Moore', 'Khalil Shakir', 'Keon Coleman', 'Dalton Kincaid', 'Dawson Knox',
             'Malik Willis', 'Tua Tagovailoa', "De'Von Achane", 'Ollie Gordon II', 'Jaylen Wright', 'Malik Washington', 'Chris Bell', 'Greg Dulcich', 'Julian Hill',

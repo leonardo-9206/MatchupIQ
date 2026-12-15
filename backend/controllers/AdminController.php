@@ -1,9 +1,7 @@
 <?php
 /**
- * AdminController
- * Thin HTTP orchestrator for administrative system operations, catalog maintenance, and sync tasks.
- * All actions are strictly guarded by AuthMiddleware::requireRole('admin').
- * Contains zero raw SQL; all database access is delegated to injected repositories and services.
+ * HTTP controller for admin catalog CRUD, telemetry stats, and external sync tasks.
+ * All actions require the 'admin' role via AuthMiddleware.
  */
 
 require_once __DIR__ . '/../services/OddsApiService.php';

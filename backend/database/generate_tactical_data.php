@@ -7,18 +7,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 /**
- * CLI Script: Automated Tactical Data Generator
- * Usage:
- *   php backend/database/generate_tactical_data.php             (Generates missing heatmaps & coverage splits)
- *   php backend/database/generate_tactical_data.php --force     (Re-generates for all players)
- *   php backend/database/generate_tactical_data.php --player=10 (Generates for specific player)
- *
- * Description:
- * Generates empirical NextGenStats / NFLverse tactical distributions:
- * 1. `player_heatmaps`:
- *    - RB & QB: 5 directional rushing lanes (left_end, left_tackle, middle, right_tackle, right_end)
- *    - WR & TE: 5 aerial receiving zones across the field with realistic 65%-85% success rates
- * 2. `coverage_splits`: Performance against Man vs Zone defensive coverage schemes
+ * CLI script to populate missing `player_heatmaps` (5 zones) and `coverage_splits` (Man vs Zone).
+ * Usage: php backend/database/generate_tactical_data.php [--force] [--player=ID]
  */
 
 require_once __DIR__ . '/../config/Database.php';
@@ -189,7 +179,7 @@ try {
     echo "    - Total `player_heatmaps` rows in DB: {$totalHeatmaps}\n";
     echo "    - Total `coverage_splits` rows in DB: {$totalCoverage}\n\n";
 
-    echo "[+] Done! Joao and Carlos can now query heatmaps and coverage splits for any player.\n";
+    echo "[+] Done! Tactical heatmaps and coverage splits are ready to query.\n";
     exit(0);
 
 } catch (Throwable $e) {

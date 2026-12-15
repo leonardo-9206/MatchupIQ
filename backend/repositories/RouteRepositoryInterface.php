@@ -8,11 +8,6 @@ require_once __DIR__ . '/../models/Route.php';
 
 interface RouteRepositoryInterface
 {
-    /**
-     * Retrieves persisted route tree records for a specific player.
-     *
-     * @param int $playerId
-     * @return Route[]
-     */
+    /** Retrieves persisted route tree records for a player. */
     public function getRoutesByPlayerId(int $playerId): array;
 }

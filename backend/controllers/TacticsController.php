@@ -1,11 +1,6 @@
 <?php
 /**
- * TacticsController
- * Thin HTTP orchestrator for NFL tactical analytics endpoints:
- * - Field zone heatmaps (HeatmapRepository + HeatmapEngine)
- * - Defensive coverage splits Man vs Zone (CoverageRepository + CoverageService)
- * - Receiver route trees (HeatmapEngine + RouteRepository)
- * Player lookups are delegated cleanly to PlayerRepositoryInterface.
+ * HTTP controller for NFL tactical analytics: field heatmaps, coverage splits, and route trees.
  */
 
 require_once __DIR__ . '/../repositories/PlayerRepository.php';

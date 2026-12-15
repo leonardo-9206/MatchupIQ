@@ -1,9 +1,6 @@
 <?php
 /**
- * HeatmapEngine Service
- * Focused exclusively on NFL tactical field zones (rushing lanes and receiving zones)
- * and receiver route trees sourced strictly from database repositories.
- * Zero hardcoded player profiles or synthetic jitter generators.
+ * Builds NFL tactical field zone heatmaps and receiver route tree breakdowns from database repositories.
  */
 
 require_once __DIR__ . '/../models/Player.php';
@@ -41,12 +38,7 @@ class HeatmapEngine
     }
 
     /**
-     * Builds the standardized tactical heatmap breakdown and summary metrics strictly from
-     * database `player_heatmaps` rows. Returns empty zones if none exist (allowing 404).
-     *
-     * @param Player|array $player Player profile DTO or array
-     * @param array<int, Heatmap|array> $zones Zone records from HeatmapRepository
-     * @return array Standardized heatmap breakdown payload
+     * Builds the field zone heatmap breakdown and summary metrics from persisted rows.
      */
     public function buildHeatmapBreakdown(Player|array $player, array $zones = []): array
     {
@@ -136,11 +128,7 @@ class HeatmapEngine
     }
 
     /**
-     * Builds the NFL NextGenStats route tree breakdown strictly from persisted `player_routes` rows.
-     * Returns empty routes if none exist (allowing 404).
-     *
-     * @param Player|array $player Player profile DTO or array
-     * @return array Standardized route tree payload { player, routes, summary }
+     * Builds the receiver route tree breakdown from persisted `player_routes` rows.
      */
     public function buildRouteTreeBreakdown(Player|array $player): array
     {

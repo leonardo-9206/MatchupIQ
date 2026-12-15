@@ -1,9 +1,7 @@
 <?php
 /**
- * CoverageService
- * Dedicated business-logic service for NFL Man vs Zone defensive coverage analytics,
- * matchup catch-rate projections, tactical advantage classification, and Value Edge boost (HU-11).
- * Uses strictly persisted `coverage_splits` rows (zero hardcoded presets or synthetic generation).
+ * Computes NFL Man vs Zone coverage splits, matchup catch-rate projections, and tactical Edge boost
+ * from persisted `coverage_splits` rows.
  */
 
 require_once __DIR__ . '/EdgeCalculatorService.php';
@@ -25,13 +23,7 @@ class CoverageService
     }
 
     /**
-     * Builds the standardized Man vs Zone coverage breakdown strictly from persisted
-     * `coverage_splits` rows. Returns empty splits when none exist (allowing 404).
-     *
-     * @param Player|array $player Player profile DTO or associative array
-     * @param array<int, Coverage|array> $splits Coverage splits from CoverageRepository
-     * @param float $opponentZoneRate Opponent defense Zone coverage usage percentage (0-100, default 70.0)
-     * @return array Standardized coverage breakdown payload
+     * Builds the Man vs Zone coverage breakdown from persisted rows; returns empty splits if none exist.
      */
     public function buildCoverageBreakdown(Player|array $player, array $splits, float $opponentZoneRate = 70.0): array
     {

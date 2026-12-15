@@ -1,9 +1,6 @@
 <?php
 /**
- * CorsMiddleware
- * Handles strict Cross-Origin Resource Sharing (CORS) headers and preflight OPTIONS requests.
- * Reads allowed origins from CORS_ALLOWED_ORIGINS with an exact fallback allowlist.
- * Never sends Access-Control-Allow-Credentials alongside a wildcard origin.
+ * Applies strict CORS headers and handles OPTIONS preflight requests using an explicit origin allowlist.
  */
 
 class CorsMiddleware

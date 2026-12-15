@@ -1,8 +1,5 @@
--- =====================================================
 -- Migration: 20261023_create_odds_cache.sql
--- Description: Add odds_cache table for The Odds API caching proxy (15 min TTL)
--- Author: Rodrigo Vazquez
--- =====================================================
+-- Description: Add odds_cache table for external odds caching (15 min TTL)
 
 USE `matchupiq_db`;
 

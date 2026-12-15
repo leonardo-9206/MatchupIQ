@@ -7,10 +7,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 /**
- * CLI Script: Sync Odds & Update NFL Calendar Games
- * Usage:
- *   php backend/database/sync_odds_data.php             (Uses cache / dev-safe)
- *   php backend/database/sync_odds_data.php --refresh   (Forces fresh API fetch)
+ * CLI script to sync odds and update NFL calendar games.
+ * Usage: php backend/database/sync_odds_data.php [--refresh]
  */
 
 require_once __DIR__ . '/../config/Database.php';
