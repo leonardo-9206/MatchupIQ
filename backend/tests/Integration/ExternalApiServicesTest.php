@@ -195,6 +195,24 @@ final class ExternalApiServicesTest extends TestCase
                                     ['description' => 'Unknown Player XYZ', 'name' => 'Over', 'point' => 1.5, 'price' => 1.85],
                                 ],
                             ],
+                            [
+                                'key' => 'spreads',
+                                'outcomes' => [
+                                    ['name' => 'Kansas City Chiefs', 'point' => -3.5, 'price' => 1.91],
+                                ],
+                            ],
+                        ],
+                    ],
+                    [
+                        'title' => 'DraftKings',
+                        'markets' => [
+                            [
+                                'key' => 'totals',
+                                'outcomes' => [
+                                    ['name' => 'Over', 'point' => 49.5, 'price' => 1.94],
+                                    ['name' => 'Under', 'point' => 49.5, 'price' => 1.87],
+                                ],
+                            ],
                         ],
                     ],
                 ],
@@ -275,6 +293,40 @@ final class ExternalApiServicesTest extends TestCase
         // 8. Purge expired cache deletes expired rows
         $purged = $service->purgeExpiredCache(1);
         $this->assertGreaterThanOrEqual(1, $purged);
+
+        // 9. Additional edge cases: empty events, missing teams, fuzzy game match, getSports dev lock & error
+        $this->assertSame(['updated' => 0, 'inserted' => 0, 'events_processed' => 0], $service->syncOddsToProps([]));
+        $fuzzyAndSkip = $service->syncOddsToProps([
+            'invalid-entry',
+            ['home_team' => '', 'away_team' => ''],
+            ['home_team' => 'Nonexistent Home', 'away_team' => 'Nonexistent Away'],
+            [
+                'sport_key' => 'americanfootball_nfl',
+                'home_team' => 'Kansas City Chiefs',
+                'away_team' => 'Unknown Visitor',
+                'bookmakers' => [
+                    ['title' => '', 'markets' => []],
+                    ['title' => 'DraftKings', 'markets' => [['key' => 'h2h', 'outcomes' => []]]],
+                ],
+            ],
+        ]);
+        $this->assertSame(1, $fuzzyAndSkip['events_processed']);
+
+        $devSports = $devLockedService->getSports(false);
+        $this->assertSame('cache_dev_lock', $devSports['source']);
+
+        $errSports = $failingService->getSports(true);
+        $this->assertFalse($errSports['success']);
+
+        $eventsFail = $failingService->syncAllLivePlayerProps('americanfootball_nfl');
+        $this->assertSame(0, $eventsFail['events_processed']);
+
+        // 10. Real executeCurl error handling against an unreachable local port (fast connection refused)
+        putenv('ODDS_API_BASE_URL=http://127.0.0.1:1');
+        $realCurlOdds = new OddsApiService($db);
+        $curlErr = $realCurlOdds->getSports(true);
+        $this->assertFalse($curlErr['success']);
+        putenv('ODDS_API_BASE_URL');
     }
 
     public function testEspnApiServiceParsesLogsIngestsSyncsTeamsRankingsAndRosters(): void
@@ -452,5 +504,16 @@ final class ExternalApiServicesTest extends TestCase
         $this->assertSame([], $failingEspn->fetchRosterMap());
         $this->assertNull($failingEspn->searchAthleteFallback('Josh Allen'));
         $this->assertSame(0, $failingEspn->syncDefensiveRankings()['updated']);
+
+        // Test empty standings payload and real executeCurl error handling against unreachable local port
+        $emptyStandingsEspn = new TestableEspnApiService($db, fn() => ['success' => true, 'data' => ['children' => []]]);
+        $this->assertFalse($emptyStandingsEspn->syncDefensiveRankings()['success']);
+
+        $realEspn = new EspnApiService($db);
+        $espnRef = new ReflectionMethod(EspnApiService::class, 'executeCurl');
+        $espnRef->setAccessible(true);
+        $realCurlResult = $espnRef->invoke($realEspn, 'http://127.0.0.1:1/unreachable');
+        $this->assertFalse($realCurlResult['success']);
+        $this->assertStringContainsString('cURL network error', $realCurlResult['error']);
     }
 }

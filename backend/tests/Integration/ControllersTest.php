@@ -375,5 +375,100 @@ final class ControllersTest extends TestCase
         $_GET = [];
         Response::$rawInputOverride = '';
         $this->assertSame(400, TestDbFactory::captureResponse(fn() => $controller->deletePlayer())->statusCode);
+
+        // JSON body ID resolution fallback (team_id / player_id) & $_POST fallback
+        Response::$rawInputOverride = json_encode(['team_id' => 9999]);
+        $this->assertSame(404, TestDbFactory::captureResponse(fn() => $controller->deleteTeam())->statusCode);
+
+        Response::$rawInputOverride = json_encode(['player_id' => 9999]);
+        $this->assertSame(404, TestDbFactory::captureResponse(fn() => $controller->deletePlayer())->statusCode);
+
+        Response::$rawInputOverride = 'not-json';
+        $_POST = ['name' => 'A'];
+        $this->assertSame(422, TestDbFactory::captureResponse(fn() => $controller->createTeam())->statusCode);
+        $_POST = [];
+    }
+
+    public function testControllersHandleUnexpectedDatabaseExceptionsWith500(): void
+    {
+        $brokenDb = new PDO('sqlite::memory:');
+        $brokenDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->loginAs(1, 'admin');
+
+        // AdminController 500 error branches across telemetry and catalog CRUD
+        $throwingOdds = new class($brokenDb) extends OddsApiService {
+            public function getOdds(string $sportKey = 'americanfootball_nfl', array $markets = ['h2h'], bool $forceRefresh = false): array
+            {
+                throw new RuntimeException('Odds boom');
+            }
+        };
+        $throwingEspn = new class($brokenDb) extends EspnApiService {
+            public function syncAllPresetAthletes(int $limit = 5): array
+            {
+                throw new RuntimeException('ESPN boom');
+            }
+        };
+        $adminCtrl = new AdminController(
+            $throwingOdds,
+            $throwingEspn,
+            new TeamRepository($brokenDb),
+            new PlayerRepository($brokenDb),
+            new SystemStatsRepository($brokenDb)
+        );
+
+        Response::$rawInputOverride = json_encode([]);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->refreshOdds())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->syncEspnData())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->getDatabaseStats())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->listTeams())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->listPlayers())->statusCode);
+
+        Response::$rawInputOverride = json_encode(['sport_id' => 1, 'name' => 'Test Team', 'abbreviation' => 'TT', 'defensive_rank' => 5]);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->createTeam())->statusCode);
+        Response::$rawInputOverride = json_encode(['team_id' => 1, 'name' => 'Test Team']);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->updateTeam())->statusCode);
+        $_GET = ['id' => '1'];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->deleteTeam())->statusCode);
+
+        Response::$rawInputOverride = json_encode(['team_id' => 1, 'name' => 'Test Player', 'position' => 'WR', 'stat_average' => 50]);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->createPlayer())->statusCode);
+        Response::$rawInputOverride = json_encode(['player_id' => 1, 'name' => 'Test Player']);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->updatePlayer())->statusCode);
+        $_GET = ['id' => '1'];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $adminCtrl->deletePlayer())->statusCode);
+
+        // PropsController 500 error branches
+        $propsCtrl = new PropsController(
+            new PropRepository($brokenDb),
+            new PropEnrichmentService(new EdgeCalculatorService(), new GameLogRepository($brokenDb))
+        );
+        $_GET = [];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $propsCtrl->index())->statusCode);
+        $_GET = ['id' => '1'];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $propsCtrl->show())->statusCode);
+
+        // TacticsController 500 error branches
+        $tacticsCtrl = new TacticsController(
+            new PlayerRepository($brokenDb),
+            new HeatmapRepository($brokenDb),
+            new CoverageRepository($brokenDb),
+            new HeatmapEngine(new RouteRepository($brokenDb)),
+            new CoverageService(new EdgeCalculatorService())
+        );
+        $_GET = ['player_id' => '1'];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $tacticsCtrl->heatmap())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $tacticsCtrl->coverage())->statusCode);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $tacticsCtrl->routes())->statusCode);
+
+        // TrackerController 500 error branches
+        $trackerCtrl = new TrackerController(
+            new BetTrackerService(new BetTrackerRepository($brokenDb), new PropRepository($brokenDb))
+        );
+        $_GET = [];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $trackerCtrl->index())->statusCode);
+        Response::$rawInputOverride = json_encode(['bet_id' => 1, 'status' => 'won']);
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $trackerCtrl->update())->statusCode);
+        $_GET = ['bet_id' => '1'];
+        $this->assertSame(500, TestDbFactory::captureResponse(fn() => $trackerCtrl->delete())->statusCode);
     }
 }

@@ -13,6 +13,18 @@ require_once __DIR__ . '/../../repositories/HeatmapRepository.php';
 require_once __DIR__ . '/../../repositories/CoverageRepository.php';
 require_once __DIR__ . '/../../repositories/RouteRepository.php';
 require_once __DIR__ . '/../../repositories/SystemStatsRepository.php';
+require_once __DIR__ . '/../../middlewares/CorsMiddleware.php';
+
+final class FailingWindowFunctionPdo extends PDO
+{
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if (str_contains($query, 'WITH ranked_logs')) {
+            throw new PDOException('Window functions unsupported');
+        }
+        return parent::prepare($query, $options);
+    }
+}
 
 final class RepositoriesTest extends TestCase
 {
@@ -113,5 +125,71 @@ final class RepositoriesTest extends TestCase
         $cacheStatus = $statsRepo->getLatestOddsCacheStatus();
         $this->assertTrue($cacheStatus['active']);
         $this->assertSame('2026-12-07', $statsRepo->getLatestGameLogDate());
+    }
+
+    public function testGameLogRepositoryFallbackAndCorsMiddlewareEnvReader(): void
+    {
+        // Missing table returns empty logs cleanly
+        $emptyDb = new PDO('sqlite::memory:');
+        $emptyDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $emptyLogRepo = new GameLogRepository($emptyDb);
+        $this->assertSame([], $emptyLogRepo->getRecentLogsByPlayerAndStat(1, 'passing_yards', 5));
+        $this->assertSame([], $emptyLogRepo->getRecentLogsBatch([1], 5));
+
+        // Window-function failure triggers fallback SELECT query in getRecentLogsBatch
+        $fallbackDb = new FailingWindowFunctionPdo('sqlite::memory:');
+        $fallbackDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $fallbackDb->exec("
+            CREATE TABLE player_game_logs (
+                log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                player_id INTEGER NOT NULL,
+                opponent_abbr TEXT NOT NULL,
+                stat_type TEXT NOT NULL,
+                stat_value REAL NOT NULL,
+                game_date TEXT NOT NULL,
+                is_home INTEGER NOT NULL DEFAULT 1
+            );
+            INSERT INTO player_game_logs (player_id, opponent_abbr, stat_type, stat_value, game_date, is_home) VALUES
+            (1, 'DEN', 'passing_yards', 310, '2026-12-07', 1),
+            (1, 'LAC', 'passing_yards', 280, '2026-11-30', 0),
+            (1, 'LV',  'passing_yards', 260, '2026-11-23', 1);
+        ");
+        $fallbackRepo = new GameLogRepository($fallbackDb);
+        $grouped = $fallbackRepo->getRecentLogsBatch([1], 2);
+        $this->assertCount(2, $grouped[1]['passing_yards']);
+
+        // CorsMiddleware reads CORS_ALLOWED_ORIGINS from backend/.env when OS env is unset
+        $envPath = __DIR__ . '/../../.env';
+        $hadEnv = file_exists($envPath);
+        $originalEnv = $hadEnv ? file_get_contents($envPath) : null;
+        $prevOsEnv = getenv('CORS_ALLOWED_ORIGINS');
+
+        try {
+            putenv('CORS_ALLOWED_ORIGINS');
+            file_put_contents($envPath, "# Test comment\nINVALID_LINE\nOTHER_KEY=foo\nCORS_ALLOWED_ORIGINS=\"https://env-allowed.example.com, *\"\n");
+
+            $_SERVER['HTTP_ORIGIN'] = 'https://env-allowed.example.com';
+            $_SERVER['REQUEST_METHOD'] = 'OPTIONS';
+            $allowedRes = TestDbFactory::captureResponse(fn() => CorsMiddleware::handle());
+            $this->assertSame(200, $allowedRes->statusCode);
+            $this->assertTrue($allowedRes->payload['allowed']);
+
+            $_SERVER['HTTP_ORIGIN'] = 'https://evil.example.com';
+            $blockedRes = TestDbFactory::captureResponse(fn() => CorsMiddleware::handle());
+            $this->assertSame(403, $blockedRes->statusCode);
+            $this->assertFalse($blockedRes->payload['allowed']);
+        } finally {
+            unset($_SERVER['HTTP_ORIGIN'], $_SERVER['REQUEST_METHOD']);
+            if ($prevOsEnv !== false) {
+                putenv("CORS_ALLOWED_ORIGINS={$prevOsEnv}");
+            } else {
+                putenv('CORS_ALLOWED_ORIGINS');
+            }
+            if ($hadEnv && $originalEnv !== null) {
+                file_put_contents($envPath, $originalEnv);
+            } elseif (!$hadEnv && file_exists($envPath)) {
+                unlink($envPath);
+            }
+        }
     }
 }

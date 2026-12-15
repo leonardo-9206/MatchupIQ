@@ -9,7 +9,7 @@ on:
 jobs:
   backend-tests:
     name: Backend PHPUnit Coverage (>=90%) & Integration Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       mysql:
@@ -85,7 +85,7 @@ jobs:
 
   frontend-tests:
     name: Frontend Coverage (>=90%), Build & Playwright E2E
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout Code
